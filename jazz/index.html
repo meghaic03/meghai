@@ -168,6 +168,19 @@
     .sidebar {
       max-height: calc(100vh - 48px);
       overflow-y: auto;
+      /* extend into the page's right padding so scrollbars clear the content */
+      box-sizing: border-box;
+      width: 234px;
+      padding-right: 24px;
+      margin-right: -24px;
+      scrollbar-width: thin;
+    }
+
+    /* list scrollbars sit between the content and the sidebar's own scrollbar */
+    .marker-list, .playlist-list {
+      padding-right: 12px;
+      margin-right: -12px;
+      scrollbar-width: thin;
     }
 
     .sidebar-divider {
@@ -555,6 +568,8 @@
         position: static;
         max-height: none;
         overflow-y: visible;
+        padding-right: 0;
+        margin-right: 0;
         border-top: 1px solid var(--border);
         padding-top: 20px;
         margin-top: 24px;
