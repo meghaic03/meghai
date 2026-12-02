@@ -1,6 +1,7 @@
 {
   "redirects": [
     { "source": "/jazz", "destination": "/theshed", "permanent": false },
+    { "source": "/jazz/", "destination": "/theshed", "permanent": false },
     { "source": "/jazz/:path*", "destination": "/theshed/:path*", "permanent": false }
   ]
 }
