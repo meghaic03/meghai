@@ -749,9 +749,9 @@
     .notice-avatar { flex-shrink: 0; width: 120px; text-align: center; }
     .notice-avatar img { width: 100%; height: auto; display: block; }
     .notice-text { flex: 1; min-width: 0; }
-    .notice-sign { font-family: 'Aladin', cursive; font-size: 1.15rem; }
+    .notice-card .notice-sign { font-family: 'Aladin', cursive; font-size: .9rem; line-height: 1.2; margin-top: -10px; }
     #notice-message {
-      width: 100%; resize: vertical;
+      display: block; width: 100%; resize: vertical;
       background: #fff; color: var(--text);
       border: 1px solid var(--border); border-radius: 6px;
       padding: 8px 10px;
@@ -762,6 +762,7 @@
       display: flex; align-items: center; justify-content: flex-end;
       gap: 12px; margin-top: 8px;
     }
+    .notice-fine { display: block; margin-top: 2px; line-height: 1.2; font-size: .65rem; color: #6f6964; }
     #notice-status { font-size: .78rem; color: var(--muted); }
     .notice-cta {
       background: var(--text); color: #fff;
@@ -2580,7 +2581,9 @@ function stopMetro() {
         <p>Use this to send me a message!</p>
         <p class="notice-sign">-Meghai</p>
         <form id="notice-form" onsubmit="sendNotice(event)">
-          <textarea id="notice-message" name="message" rows="4" placeholder="Write anything…" required></textarea>
+          <textarea id="notice-message" name="message" rows="4" maxlength="4000" placeholder="Write anything…" required></textarea>
+          <input id="notice-website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none" />
+          <small class="notice-fine">I may share your message anonymously.</small>
           <div class="notice-form-row">
             <span id="notice-status" role="status"></span>
             <button type="submit" class="notice-cta" id="notice-send">Send</button>
@@ -2600,6 +2603,11 @@ function stopMetro() {
   <button class="bubble-text" aria-label="hello! Send Meghai a message" onclick="openNotice()">hello!</button>
 </div>
 <script>
+  // From Supabase > Project Settings > API. The publishable/anon key is meant to be public;
+  // never put the secret/service_role key here. Table setup: shed-accounts.sql
+  var SUPABASE_URL = 'https://xyvgptqsgykzqftevwfo.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_F3qznIbJ_WLsUVQpRYXgKQ_HqVy9fiW';
+
   // The speech bubble shows on the first visit only.
   var NOTICE_KEY = 'shed_notice_seen_v1';
   function hideBubble() { document.getElementById('notice-bubble').classList.remove('show'); }
@@ -2621,9 +2629,6 @@ function stopMetro() {
     document.getElementById('notice-tab').classList.add('show');
   }
 
-  // Formspree form endpoint: messages are emailed to whoever owns the form.
-  var NOTICE_FORM_URL = 'https://formspree.io/f/maeqqngv';
-
   function sendNotice(e) {
     e.preventDefault();
     var box = document.getElementById('notice-message');
@@ -2633,10 +2638,10 @@ function stopMetro() {
     if (!text) return;
     btn.disabled = true;
     status.textContent = 'Sending…';
-    fetch(NOTICE_FORM_URL, {
+    fetch(SUPABASE_URL + '/rest/v1/rpc/send_shed_message', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({ message: text, _subject: 'Note from The Shed' })
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_KEY },
+      body: JSON.stringify({ body: text, website: document.getElementById('notice-website').value })
     }).then(function(res) {
       if (!res.ok) throw new Error(res.status);
       box.value = '';
@@ -2680,10 +2685,6 @@ function stopMetro() {
 </dialog>
 <script>
 (function() {
-  // From Supabase > Project Settings > API. The publishable/anon key is meant to be public;
-  // never put the secret/service_role key here. Table setup: shed-accounts.sql
-  var SUPABASE_URL = 'https://xyvgptqsgykzqftevwfo.supabase.co';
-  var SUPABASE_KEY = 'sb_publishable_F3qznIbJ_WLsUVQpRYXgKQ_HqVy9fiW';
   // Emailed links come back here; must be listed in Supabase > Authentication > URL Configuration.
   var RETURN_URL = location.origin + '/theshed/';
   var LIB = 'https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
@@ -2791,6 +2792,7 @@ function stopMetro() {
           setStatus(HAS_ACCOUNT);
           return;
         }
+        if (window.gtag && !isLocal) gtag('event', 'sign_up', { method: 'email' });
         offerToSave(email, pw);
         if (d.session) return loggedIn(d.user);
         // Hiding the fields also tells the browser the sign-up went through.
