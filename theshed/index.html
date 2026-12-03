@@ -792,6 +792,84 @@
     #notice-tab:hover { transform: translateY(-3px) rotate(-3deg); }
     #notice-tab.show { display: block; }
 
+    #notice-bubble {
+      display: none;
+      position: fixed; right: 80px; bottom: 60px; z-index: 999;
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(30,26,22,.14);
+      animation: bubble-in .3s ease-out;
+    }
+    #notice-bubble.show { display: block; }
+    #notice-bubble::after {
+      content: ''; position: absolute; right: -7px; bottom: 16px;
+      width: 12px; height: 12px; background: #fff;
+      border-top: 1px solid var(--border); border-right: 1px solid var(--border);
+      transform: rotate(45deg);
+    }
+    #notice-bubble button { background: none; border: none; cursor: pointer; font-family: inherit; color: var(--text); }
+    .bubble-text { padding: 10px 14px; font-size: .82rem; line-height: 1.45; }
+    @keyframes bubble-in { from { opacity: 0; transform: translateX(8px); } }
+    @media (prefers-reduced-motion: reduce) { #notice-bubble { animation: none; } }
+
+    /* ── Accounts ─────────────────────────────────── */
+    #account { position: relative; z-index: 900; margin-left: auto; align-self: flex-end; font-size: .8rem; text-align: right; }
+    #account[hidden] { display: none; }
+    .account-link {
+      background: none; border: none; cursor: pointer;
+      color: var(--text); font-family: inherit; font-size: .8rem;
+      padding: 5px 10px; border-radius: 999px;
+    }
+    .account-link:hover { text-decoration: underline; }
+    #account.is-new .account-link { animation: account-glow 1.8s ease-in-out infinite; }
+    @keyframes account-glow {
+      0%, 100% { color: var(--text); text-shadow: 0 0 3px rgba(240,170,20,.35); }
+      50%      { color: #8a5a00; text-shadow: 0 0 6px rgba(245,170,0,.95), 0 0 14px rgba(245,170,0,.8), 0 0 24px rgba(255,190,40,.6); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #account.is-new .account-link { animation: none; color: #8a5a00; text-shadow: 0 0 6px rgba(245,170,0,.9), 0 0 14px rgba(245,170,0,.7); }
+    }
+    #account-tip {
+      visibility: hidden; opacity: 0; transition: opacity .15s ease;
+      position: absolute; top: calc(100% + 8px); right: 0; width: 240px;
+      background: var(--text); color: #fff; text-align: left;
+      padding: 10px 12px; border-radius: 8px; line-height: 1.5; font-size: .78rem;
+      pointer-events: none;
+    }
+    #account-out:hover #account-tip, #account-out:focus-within #account-tip { visibility: visible; opacity: 1; }
+    #account-out { position: relative; }
+    #account-out[hidden], #account-in[hidden] { display: none; }
+    #account-in { color: var(--muted); }
+
+    #account-dialog {
+      margin: auto; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); color: var(--text);
+      width: calc(100% - 32px); max-width: 340px; padding: 28px;
+      box-shadow: 0 12px 40px rgba(30,26,22,.18);
+    }
+    #account-dialog::backdrop { background: rgba(30,26,22,.35); }
+    .account-tabs { display: flex; gap: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
+    .account-tabs button {
+      background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+      padding: 6px 0; margin-bottom: -1px; cursor: pointer;
+      font-family: inherit; font-size: .9rem; color: var(--muted);
+    }
+    .account-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--text); }
+    #account-form label { display: block; font-size: .78rem; margin-bottom: 12px; }
+    #account-form input {
+      display: block; width: 100%; margin-top: 4px; padding: 8px 10px;
+      background: #fff; color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      font-family: inherit; font-size: .88rem;
+    }
+    #account-form input:focus { outline: none; border-color: var(--text); }
+    #account-hint { font-size: .75rem; color: #6f6964; line-height: 1.5; margin-bottom: 12px; }
+    #account-status { font-size: .78rem; color: #b42323; line-height: 1.6; min-height: 1.6em; margin-bottom: 12px; }
+    #account-submit { width: 100%; }
+    #account-forgot { display: block; margin: 10px auto 0; color: #6f6964; }
+    #account-tabs[hidden], #account-forgot[hidden], #account-email-row[hidden], #account-password-row[hidden], #account-submit[hidden] { display: none !important; }
+    #account-status.ok { color: #23763a; }
+    #account-name { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+
     /* ── Wide-monitor scaling ─────────────────────── */
     @media (min-width: 1700px) {
       html, body { font-size: 16px; }
@@ -816,6 +894,16 @@
   <div class="header-text">
     <h1>The Shed</h1>
     <p>Loop · Slow Down · Transcribe</p>
+  </div>
+  <div id="account" hidden>
+    <div id="account-out">
+      <button class="account-link" id="account-open" aria-describedby="account-tip">sign up/log in</button>
+      <div id="account-tip" role="tooltip">New requested feature! Save your videos and markers for easy access across different devices, or if you clear your cache.</div>
+    </div>
+    <div id="account-in" hidden>
+      <span id="account-name"></span>
+      <button class="account-link" id="account-logout">log out</button>
+    </div>
   </div>
 </header>
 
@@ -1760,7 +1848,6 @@ document.addEventListener('keydown', function (e) {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
   switch (e.key) {
     case ' ':          e.preventDefault(); togglePlay(); break;
-    case 'l': case 'L': toggleLoop(); break;
     case 'ArrowLeft':  e.preventDefault(); skipBy(-(5 * currentSpeed)); break;
     case 'ArrowRight': e.preventDefault(); skipBy(5 * currentSpeed); break;
     case 'ArrowUp':    e.preventDefault(); applySpeed(Math.round((currentSpeed + 0.05) * 100) / 100); break;
@@ -1853,6 +1940,7 @@ function loadMarkers(videoId) {
 function saveMarkers() {
   if (!currentVideoId) return;
   localStorage.setItem(markersKey(currentVideoId), JSON.stringify(markers));
+  if (window.scheduleSync) scheduleSync();
   renderPlaylist();
 }
 
@@ -2104,6 +2192,7 @@ function loadPlaylist() {
 
 function savePlaylistStore() {
   localStorage.setItem(PLAYLIST_KEY, JSON.stringify(playlist));
+  if (window.scheduleSync) scheduleSync();
 }
 
 function getMarkerCount(videoId) {
@@ -2121,7 +2210,7 @@ function addToHistory(id, isAudio, name) {
   var isYt  = !isAudio && /^[A-Za-z0-9_-]{11}$/.test(id);
   var title = isAudio ? (name || id) : id;
   var thumb = isYt ? 'https://img.youtube.com/vi/' + id + '/default.jpg' : '';
-  var entry = { id: id, title: title, thumb: thumb, isYt: isYt, isAudio: isAudio };
+  var entry = { id: id, title: title, thumb: thumb, isYt: isYt, isAudio: isAudio, at: Date.now() };
   playlist.unshift(entry);
   savePlaylistStore();
   renderPlaylist();
@@ -2481,7 +2570,7 @@ function stopMetro() {
   }
 </script>
 
-<!-- Announcement popup: shows once, then lives as a button in the bottom corner -->
+<!-- Message popup: opens from the avatar in the bottom corner -->
 <div id="notice-backdrop" role="dialog" aria-modal="true" aria-labelledby="notice-title">
   <div class="notice-card">
     <button class="notice-close" aria-label="Close" onclick="closeNotice()">×</button>
@@ -2504,14 +2593,25 @@ function stopMetro() {
     </div>
   </div>
 </div>
-<button id="notice-tab" onclick="openNotice()" aria-label="Open note from Meghai">
+<button id="notice-tab" class="show" onclick="openNotice()" aria-label="Open note from Meghai">
   <img src="../avatar_full.png" alt="" />
 </button>
+<div id="notice-bubble">
+  <button class="bubble-text" aria-label="hello! Send Meghai a message" onclick="openNotice()">hello!</button>
+</div>
 <script>
-  // Bump this when the announcement changes so everyone sees the new one once.
+  // The speech bubble shows on the first visit only.
   var NOTICE_KEY = 'shed_notice_seen_v1';
+  function hideBubble() { document.getElementById('notice-bubble').classList.remove('show'); }
+  try {
+    if (localStorage.getItem(NOTICE_KEY) !== '1') {
+      document.getElementById('notice-bubble').classList.add('show');
+      localStorage.setItem(NOTICE_KEY, '1');
+    }
+  } catch (e) {}
 
   function openNotice() {
+    hideBubble();
     document.getElementById('notice-backdrop').classList.add('open');
     document.getElementById('notice-tab').classList.remove('show');
   }
@@ -2519,7 +2619,6 @@ function stopMetro() {
   function closeNotice() {
     document.getElementById('notice-backdrop').classList.remove('open');
     document.getElementById('notice-tab').classList.add('show');
-    try { localStorage.setItem(NOTICE_KEY, '1'); } catch (e) {}
   }
 
   // Formspree form endpoint: messages are emailed to whoever owns the form.
@@ -2558,13 +2657,347 @@ function stopMetro() {
     if (e.key !== 'Tab') e.stopImmediatePropagation();
     if (e.key === 'Escape') closeNotice();
   }, true);
+</script>
+<!-- Accounts: optional login that syncs YouTube history and markers -->
+<dialog id="account-dialog" aria-label="Sign up or log in">
+  <button class="notice-close" type="button" id="account-close" aria-label="Close">×</button>
+  <div class="account-tabs" id="account-tabs" role="tablist">
+    <button type="button" role="tab" id="account-tab-signup">Sign up</button>
+    <button type="button" role="tab" id="account-tab-login">Log in</button>
+  </div>
+  <form id="account-form" method="post" action="/theshed/">
+    <label id="account-email-row">Email
+      <input id="account-email" name="email" type="email" autocomplete="username" required />
+    </label>
+    <label id="account-password-row"><span id="account-password-label">Password</span>
+      <input id="account-password" name="password" type="password" autocomplete="new-password" required />
+    </label>
+    <p id="account-hint"></p>
+    <p id="account-status" role="status"></p>
+    <button type="submit" class="notice-cta" id="account-submit"></button>
+    <button type="button" class="account-link" id="account-forgot">Forgot password?</button>
+  </form>
+</dialog>
+<script>
+(function() {
+  // From Supabase > Project Settings > API. The publishable/anon key is meant to be public;
+  // never put the secret/service_role key here. Table setup: shed-accounts.sql
+  var SUPABASE_URL = 'https://xyvgptqsgykzqftevwfo.supabase.co';
+  var SUPABASE_KEY = 'sb_publishable_F3qznIbJ_WLsUVQpRYXgKQ_HqVy9fiW';
+  // Emailed links come back here; must be listed in Supabase > Authentication > URL Configuration.
+  var RETURN_URL = location.origin + '/theshed/';
+  var LIB = 'https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
+  var SEEN_KEY = 'shed_account_seen_v1', OWNER_KEY = 'shed_sync_owner', BASE_PREFIX = 'shed_sync_base_';
 
-  (function() {
-    var seen = false;
-    try { seen = localStorage.getItem(NOTICE_KEY) === '1'; } catch (e) {}
-    if (seen) document.getElementById('notice-tab').classList.add('show');
-    else openNotice();
-  })();
+  var $ = function(id) { return document.getElementById(id); };
+  var box = $('account'), dlg = $('account-dialog');
+  var configured = !!(SUPABASE_URL && SUPABASE_KEY);
+  var isLocal = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  if (!configured && !isLocal) return; // stay hidden on the live site until connected
+  box.hidden = false;
+
+  var sb = null, user = null, mode = 'signup', busy = false;
+
+  /* ── UI ── */
+  function getJSON(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+  function markSeen() {
+    box.classList.remove('is-new');
+    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
+  }
+  try { box.classList.toggle('is-new', localStorage.getItem(SEEN_KEY) !== '1'); } catch (e) {}
+  $('account-out').addEventListener('mouseleave', markSeen);
+
+  // signup | login | forgot (request a reset link) | reset (choose a new password) | sent (check your email)
+  var SUBMIT = { signup: 'Sign up', login: 'Log in', forgot: 'Send reset link', reset: 'Save password' };
+  function setStatus(msg, ok) {
+    $('account-status').textContent = msg;
+    $('account-status').classList.toggle('ok', !!ok);
+  }
+  function setTab(m) {
+    mode = m;
+    $('account-tab-signup').setAttribute('aria-selected', m === 'signup');
+    $('account-tab-login').setAttribute('aria-selected', m === 'login' || m === 'forgot');
+    $('account-tabs').hidden = m === 'reset';
+    $('account-email-row').hidden = m === 'reset' || m === 'sent';
+    $('account-password').disabled = m === 'forgot';
+    $('account-password-row').hidden = m === 'forgot' || m === 'sent';
+    $('account-submit').hidden = m === 'sent';
+    $('account-password').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+    $('account-password-label').textContent = m === 'reset' ? 'New password' : 'Password';
+    $('account-forgot').hidden = m !== 'login';
+    $('account-submit').textContent = SUBMIT[m];
+    $('account-hint').textContent = m === 'forgot' ? 'We\'ll email you a link to choose a new password.'
+      : m === 'reset' ? 'Choose a new password.' : m === 'sent' ? '' : 'Your YouTube videos and their markers are saved to your account. Uploaded audio files aren\'t.';
+    setStatus('');
+  }
+  $('account-tab-signup').onclick = function() { setTab('signup'); };
+  $('account-tab-login').onclick  = function() { setTab('login'); };
+  $('account-forgot').onclick     = function() { setTab('forgot'); $('account-email').focus(); };
+  $('account-open').onclick = function() {
+    markSeen(); setTab(mode === 'signup' ? 'signup' : 'login'); dlg.showModal(); $('account-email').focus();
+  };
+  $('account-close').onclick = function() { dlg.close(); };
+  dlg.addEventListener('mousedown', function(e) {
+    var r = dlg.getBoundingClientRect();
+    if (e.target === dlg && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dlg.close();
+  });
+  // Wait a moment before clearing, so the browser can offer to save the password.
+  dlg.addEventListener('close', function() {
+    if (mode === 'sent') mode = 'login';
+    setTimeout(function() { if (!dlg.open) $('account-password').value = ''; }, 3000);
+  });
+  // Keep playback shortcuts from firing while using the account controls.
+  [dlg, box].forEach(function(el) { el.addEventListener('keydown', function(e) { e.stopPropagation(); }); });
+
+  function showUser(u) {
+    user = u;
+    $('account-out').hidden = !!u;
+    $('account-in').hidden = !u;
+    $('account-name').textContent = u ? u.email : '';
+  }
+
+  var HAS_ACCOUNT = 'You already have an account. Please log in.';
+  function friendly(err) {
+    var m = (err && err.message) || '';
+    if (/already registered|already exists/i.test(m)) return HAS_ACCOUNT;
+    if (/invalid login/i.test(m)) return 'Wrong email or password.';
+    if (/not confirmed/i.test(m)) return 'Check your email (and spam folder) and click the link to finish signing up.';
+    if (/rate limit|too many|security purposes/i.test(m)) return 'Too many tries. Wait a bit and try again.';
+    if (/email.*invalid|validate email/i.test(m)) return 'That email doesn\'t look right.';
+    if (/password/i.test(m)) return m;
+    return 'Something went wrong. Try again?';
+  }
+
+  // Chrome and Edge can be asked directly; Safari and Firefox decide from the form itself.
+  function offerToSave(email, pw) {
+    if (!window.PasswordCredential || !navigator.credentials) return;
+    try { navigator.credentials.store(new PasswordCredential({ id: email, password: pw })).catch(function() {}); } catch (e) {}
+  }
+
+  function must(res) { if (res.error) throw res.error; return res.data; }
+  function loggedIn(u) {
+    showUser(u);
+    dlg.close();
+    return sync().then(function(ok) { toast(ok ? 'Logged in and saved' : 'Logged in, but couldn\'t sync yet'); });
+  }
+  var actions = {
+    signup: function(email, pw) {
+      return sb.auth.signUp({ email: email, password: pw, options: { emailRedirectTo: RETURN_URL } }).then(must).then(function(d) {
+        // With email confirmation on, Supabase returns no identities for an existing account.
+        if (d.user && d.user.identities && !d.user.identities.length) {
+          setTab('login');
+          $('account-password').value = '';
+          $('account-password').focus();
+          setStatus(HAS_ACCOUNT);
+          return;
+        }
+        offerToSave(email, pw);
+        if (d.session) return loggedIn(d.user);
+        // Hiding the fields also tells the browser the sign-up went through.
+        setTab('sent');
+        setStatus('Check your email for a link to finish signing up. Don\'t see it? Check your spam folder.', true);
+      });
+    },
+    login: function(email, pw) {
+      return sb.auth.signInWithPassword({ email: email, password: pw }).then(must).then(function(d) {
+        offerToSave(email, pw);
+        return loggedIn(d.user);
+      });
+    },
+    forgot: function(email) {
+      return sb.auth.resetPasswordForEmail(email, { redirectTo: RETURN_URL }).then(must).then(function() {
+        setStatus('If that email has an account, a reset link is on its way. Don\'t see it? Check your spam folder.', true);
+      });
+    },
+    reset: function(email, pw) {
+      return sb.auth.updateUser({ password: pw }).then(must).then(function() {
+        offerToSave(email, pw);
+        mode = 'login'; dlg.close(); toast('Password changed');
+      });
+    }
+  };
+
+  $('account-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    if (busy) return;
+    var email = $('account-email').value.trim(), pw = $('account-password').value;
+    if ((mode === 'signup' || mode === 'reset') && pw.length < 6) { setStatus('Use at least 6 characters for your password.'); return; }
+    if (!configured) { setStatus('Accounts aren\'t connected yet.'); return; }
+    busy = true; $('account-submit').disabled = true; setStatus('');
+    ready.then(function() { return actions[mode](email, pw); })
+      .catch(function(err) { setStatus(friendly(err)); })
+      .then(function() { busy = false; $('account-submit').disabled = false; });
+  });
+
+  $('account-logout').onclick = function() {
+    if (!sb) return;
+    sync().then(function() { return sb.auth.signOut({ scope: 'local' }); })
+      .then(function() { showUser(null); toast('Logged out'); });
+  };
+
+  /* ── Sync ──
+     Three-way merge per video: local vs. account vs. the last state both agreed on ("base").
+     With no base (first login, cleared cache) nothing is deleted; both sides are combined. */
+  function validId(id) { return /^[A-Za-z0-9_-]{11}$/.test(id); }
+  function cleanMarkers(list) {
+    return (Array.isArray(list) ? list : []).filter(function(m) {
+      return m && isFinite(m.id) && isFinite(m.time);
+    }).map(function(m) { return { id: Number(m.id), time: Number(m.time), label: String(m.label || '') }; });
+  }
+  function clean(d) {
+    return { title: String(d.title || ''), at: Number(d.at) || 0, markers: cleanMarkers(d.markers) };
+  }
+  function print(d) {
+    return d ? JSON.stringify([d.title, d.at, d.markers.map(function(m) { return [m.id, m.time, m.label]; })]) : null;
+  }
+  function mergeItem(id, l, r) {
+    var have = {};
+    l.markers.forEach(function(m) { have[m.id] = true; });
+    var ms = l.markers.concat(r.markers.filter(function(m) { return !have[m.id]; }));
+    ms.sort(function(a, b) { return a.time - b.time; });
+    return { title: l.title && l.title !== id ? l.title : r.title, at: Math.max(l.at, r.at), markers: ms };
+  }
+  // Returns { value, push }: what both sides should hold, and whether the account needs updating.
+  function decide(id, l, r, base) {
+    var lp = print(l), rp = print(r);
+    if (lp === rp) return { value: l, push: false };
+    if (rp === base) return { value: l, push: true };
+    if (lp === base) return { value: r, push: false };
+    if (!l) return { value: r, push: false };
+    if (!r) return { value: l, push: true };
+    var m = mergeItem(id, l, r);
+    return { value: m, push: print(m) !== rp };
+  }
+
+  function localItems() {
+    var out = {}, stamped = false, now = Date.now();
+    playlist.forEach(function(p, i) {
+      if (p.isAudio || !validId(p.id)) return;
+      if (!p.at) { p.at = now - i * 1000; stamped = true; }
+      out[p.id] = clean({ title: p.title, at: p.at, markers: getJSON(markersKey(p.id), []) });
+    });
+    if (stamped) localStorage.setItem(PLAYLIST_KEY, JSON.stringify(playlist));
+    return out;
+  }
+  function writeLocal(id, d) {
+    var i = playlist.findIndex(function(p) { return p.id === id; });
+    if (!d) { if (i >= 0) playlist.splice(i, 1); return; }
+    if (i < 0) {
+      playlist.push({ id: id, thumb: 'https://img.youtube.com/vi/' + id + '/default.jpg', isYt: true, isAudio: false });
+      i = playlist.length - 1;
+    }
+    playlist[i].title = d.title; playlist[i].at = d.at;
+    localStorage.setItem(markersKey(id), JSON.stringify(d.markers));
+    if (id === currentVideoId) { markers = d.markers.slice(); renderMarkers(); }
+  }
+  function finishLocal() {
+    // Entries without a date (older audio files) keep their place relative to each other at the end.
+    playlist.sort(function(a, b) { return (b.at || 0) - (a.at || 0); });
+    localStorage.setItem(PLAYLIST_KEY, JSON.stringify(playlist));
+    renderPlaylist();
+  }
+  // Someone else's account on this browser: drop their already-saved videos instead of mixing them in.
+  function switchOwner(uid) {
+    var prev = localStorage.getItem(OWNER_KEY);
+    if (prev && prev !== uid) {
+      var base = getJSON(BASE_PREFIX + prev, {}), items = localItems();
+      Object.keys(items).forEach(function(id) {
+        if (base[id] && base[id] === print(items[id])) {
+          writeLocal(id, null);
+          localStorage.removeItem(markersKey(id));
+          if (id === currentVideoId) { markers = []; renderMarkers(); }
+        }
+      });
+      localStorage.removeItem(BASE_PREFIX + prev);
+      finishLocal();
+    }
+    localStorage.setItem(OWNER_KEY, uid);
+  }
+
+  var running = null, again = false, timer = null, lastSync = 0;
+  function sync() {
+    if (!user || !sb) return Promise.resolve(false);
+    if (running) { again = true; return running; }
+    running = doSync().catch(function(e) { console.warn('Shed sync failed', e); return false; })
+      .then(function(ok) {
+        running = null;
+        if (again) { again = false; return sync(); }
+        return ok;
+      });
+    return running;
+  }
+  async function doSync() {
+    var uid = user.id, remote = {}, PAGE = 1000;
+    lastSync = Date.now();
+    for (var from = 0; ; from += PAGE) {
+      var res = await sb.from('shed_items').select('item_id,data').order('item_id').range(from, from + PAGE - 1);
+      if (res.error) throw res.error;
+      res.data.forEach(function(row) { if (validId(row.item_id)) remote[row.item_id] = clean(row.data); });
+      if (res.data.length < PAGE) break;
+    }
+    if (!user || user.id !== uid) return false;
+    switchOwner(uid);
+    var baseKey = BASE_PREFIX + uid, base = getJSON(baseKey, {}), local = localItems();
+    var ids = {}, ups = [], dels = [], pushed = {}, changed = false;
+    [local, remote, base].forEach(function(o) { Object.keys(o).forEach(function(k) { ids[k] = true; }); });
+    var editing = $('markerList').contains(document.activeElement) ? currentVideoId : null;
+    Object.keys(ids).forEach(function(id) {
+      var l = local[id] || null, r = remote[id] || null;
+      var d = decide(id, l, r, base[id] || null), p = print(d.value);
+      if (p !== print(l)) {
+        if (id === editing) return; // don't change markers under someone's cursor; next sync will
+        writeLocal(id, d.value); changed = true;
+      }
+      if (!d.push) { if (p) base[id] = p; else delete base[id]; return; }
+      pushed[id] = p;
+      if (d.value) ups.push({ item_id: id, data: d.value }); else dels.push(id);
+    });
+    if (changed) finishLocal();
+    localStorage.setItem(baseKey, JSON.stringify(base));
+    if (ups.length) {
+      var u = await sb.from('shed_items').upsert(ups, { onConflict: 'user_id,item_id' });
+      if (u.error) throw u.error;
+    }
+    if (dels.length) {
+      var x = await sb.from('shed_items').delete().in('item_id', dels);
+      if (x.error) throw x.error;
+    }
+    Object.keys(pushed).forEach(function(id) { if (pushed[id]) base[id] = pushed[id]; else delete base[id]; });
+    localStorage.setItem(baseKey, JSON.stringify(base));
+    return true;
+  }
+  window.scheduleSync = function() {
+    if (!user) return;
+    clearTimeout(timer);
+    timer = setTimeout(sync, 1500);
+  };
+  document.addEventListener('visibilitychange', function() {
+    if (document.visibilityState === 'visible' && Date.now() - lastSync > 15000) sync();
+  });
+  // Another tab changed something: reload it so a stale tab can't overwrite or "delete" it.
+  window.addEventListener('storage', function(e) {
+    if (e.key === PLAYLIST_KEY) loadPlaylist();
+    else if (currentVideoId && e.key === markersKey(currentVideoId) && !$('markerList').contains(document.activeElement)) {
+      loadMarkers(currentVideoId); renderPlaylist();
+    }
+  });
+
+  /* ── Start ── */
+  if (/[#&?]error_code=/.test(location.hash + location.search)) toast('That link expired or was already used');
+  var ready = !configured ? Promise.resolve() : new Promise(function(resolve, reject) {
+    var s = document.createElement('script');
+    s.src = LIB; s.onload = resolve; s.onerror = function() { reject(new Error('Could not load accounts')); };
+    document.head.appendChild(s);
+  }).then(function() {
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    sb.auth.onAuthStateChange(function(ev, session) {
+      if (ev === 'PASSWORD_RECOVERY') { setTab('reset'); $('account-email').value = session.user.email; if (!dlg.open) dlg.showModal(); $('account-password').focus(); }
+      if (ev === 'SIGNED_OUT') showUser(null);
+      else if (session && (!user || user.id !== session.user.id)) { showUser(session.user); setTimeout(sync, 0); }
+    });
+  });
+  ready.catch(function(e) { console.warn(e); });
+})();
 </script>
 </body>
 </html>
