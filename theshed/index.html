@@ -195,13 +195,6 @@
     .sidebar-row .sidebar-label { margin: 0; }
 
     /* ── Playlist / History ───────────────────────── */
-    .playlist-add {
-      background: none; border: none;
-      color: var(--col-a); font-size: .75rem;
-      font-family: inherit; cursor: pointer; padding: 0;
-    }
-    .playlist-add:hover { text-decoration: underline; }
-
     .playlist-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
 
     .playlist-item {
@@ -429,13 +422,13 @@
     .loop-time-input:focus { border-color: #b8b0a6; background: #f8f5f2; }
     .loop-time-input::placeholder { color: var(--muted); }
 
-    #loopToggle, #countdownToggle {
+    #countdownToggle {
       background: transparent; color: var(--muted);
       border: 1px solid var(--border);
       font-size: .75rem; padding: 5px 10px;
     }
-    #loopToggle:hover, #countdownToggle:hover { background: var(--surface); }
-    #loopToggle.active, #countdownToggle.active {
+    #countdownToggle:hover { background: var(--surface); }
+    #countdownToggle.active {
       background: #ebfbee; color: var(--green);
       border-color: #b2f2bb;
     }
@@ -817,15 +810,6 @@
 </div>
 
 <div class="layout">
-
-<div id="protocol-warning" style="display:none;background:#fff8e1;border:1px solid #ffe082;
-  border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:.8rem;line-height:1.6;color:#5d4037">
-  <strong>YouTube embeds require HTTP — open via a local server instead of file://.</strong><br>
-  In Terminal: <code style="background:#f5f5f5;padding:1px 5px;border-radius:4px;font-size:.78rem">
-  cd /Users/meghai/Documents/meghai/theshed &amp;&amp; python3 -m http.server 8080</code><br>
-  Then open <code style="background:#f5f5f5;padding:1px 5px;border-radius:4px;font-size:.78rem">
-  http://localhost:8080</code> in your browser. (Audio files work fine from file:// too.)
-</div>
 
 <header>
   <img id="header-cat" src="cats/bassc.png" alt="bass cat" />
@@ -2102,7 +2086,9 @@ function calcBPM(energies, sampleRate) {
 }
 
 if (window.location.protocol === 'file:') {
-  document.getElementById('protocol-warning').style.display = 'block';
+  var devNotice = document.createElement('script');
+  devNotice.src = new URL('dev-notice.js', window.location.href).href; // bypass <base>
+  document.head.appendChild(devNotice);
 }
 
 /* ── History / Playlist ─────────────────────────── */
@@ -2397,7 +2383,6 @@ function onMetroBPMInput(val) {
 }
 
 var metroTapTimes = [];
-var metroTapTimer2 = null;
 
 function metroTap() {
   var now = performance.now();
