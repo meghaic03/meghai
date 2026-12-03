@@ -121,7 +121,7 @@
     }
     .marker-add:hover { background: var(--border); }
 
-    .marker-list { display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; }
+    .marker-list { display: flex; flex-direction: column; gap: 5px; max-height: 170px; overflow-y: auto; } /* 5 markers */
 
     .marker-item {
       display: flex; align-items: center; gap: 5px;
@@ -136,6 +136,15 @@
       font-weight: 500;
     }
     .marker-time:hover { background: var(--col-a); color: #fff; border-color: var(--col-a); }
+
+    .marker-num {
+      background: none; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 5px;
+      font-size: .7rem; padding: 3px 0; width: 20px;
+      text-align: center; font-family: inherit;
+      cursor: pointer; flex-shrink: 0;
+    }
+    .marker-num:hover { background: var(--col-a); color: #fff; border-color: var(--col-a); }
 
     .marker-time-edit {
       width: 52px; flex-shrink: 0;
@@ -195,12 +204,26 @@
     .sidebar-row .sidebar-label { margin: 0; }
 
     /* ── Playlist / History ───────────────────────── */
-    .playlist-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+    .playlist-list { display: flex; flex-direction: column; gap: 6px; max-height: 174px; overflow-y: auto; } /* 4 items */
 
     .playlist-item {
+      height: 39px; box-sizing: border-box; flex-shrink: 0;
       display: flex; align-items: center; gap: 7px;
       cursor: pointer; padding: 5px 6px; border-radius: 6px;
       border: 1px solid transparent;
+    }
+    .playlist-item, .playlist-item img { user-select: none; -webkit-user-select: none; }
+    .playlist-list.sorting, .playlist-list.sorting * { cursor: grabbing; }
+    .playlist-item.dragging { background: var(--surface); border-color: var(--col-a); position: relative; }
+    /* three-line grip over the thumbnail while held */
+    .playlist-item.dragging::after {
+      content: ''; position: absolute; left: 6px; top: 5px;
+      width: 48px; height: 27px; border-radius: 3px;
+      background:
+        linear-gradient(#fff, #fff) center 7px / 20px 2px no-repeat,
+        linear-gradient(#fff, #fff) center 12.5px / 20px 2px no-repeat,
+        linear-gradient(#fff, #fff) center 18px / 20px 2px no-repeat,
+        rgba(0,0,0,.65);
     }
     .playlist-item:hover { background: var(--surface); }
     .playlist-item.active {
@@ -546,6 +569,14 @@
       color: var(--text); min-width: 28px;
       text-align: center; display: inline-block;
     }
+
+    #skipInput {
+      flex: none; width: 2ch; box-sizing: content-box; padding: 2px 3px; margin: 0 -2px;
+      border-radius: 5px; font-size: .72rem; text-align: center;
+      background: #dcebfa; border-color: var(--col-a); cursor: pointer;
+    }
+    #skipInput:hover { background: #cde2f7; }
+    #skipInput:focus { background: #fff; outline: none; cursor: text; }
 
     /* ── Mobile ──────────────────────────────────── */
     @media (max-width: 680px) {
@@ -926,12 +957,11 @@
 <div class="section" style="padding:12px 0">
   <div class="shortcuts-grid">
     <div class="sc"><kbd>Space</kbd> Play / Pause</div>
-    <div class="sc"><kbd>→</kbd> +5s</div>
-    <div class="sc"><kbd>←</kbd> −5s</div>
-    <div class="sc"><kbd>↑</kbd> Speed +0.05×</div>
-    <div class="sc"><kbd>↓</kbd> Speed −0.05×</div>
+    <div class="sc"><kbd>←</kbd><kbd>→</kbd> ± <input type="text" id="skipInput" inputmode="decimal" maxlength="4" value="5" title="Seconds the arrow keys skip" aria-label="Seconds the arrow keys skip" />s</div>
+    <div class="sc"><kbd>↑</kbd><kbd>↓</kbd> Speed ±0.05×</div>
     <div class="sc"><kbd>T</kbd> Tap Tempo</div>
     <div class="sc"><kbd>M</kbd> Add Marker</div>
+    <div class="sc"><kbd>1–9</kbd> Play Marker</div>
   </div>
   <div class="hint" id="videoFocusHint" style="margin-top:8px">Shortcuts only work when the video isn't focused — click anywhere outside the player first.</div>
 </div>
@@ -1617,6 +1647,24 @@ function skipBy(sec) {
   }
 }
 
+/* How far the left/right arrows skip, remembered on this computer */
+var skipSec = 5;
+(function() {
+  var inp = document.getElementById('skipInput');
+  function set(v) {
+    v = Math.round(parseFloat(v) * 10) / 10;
+    if (v > 0) skipSec = Math.min(v, 600);
+    inp.value = skipSec;
+    fit();
+  }
+  function fit() { inp.style.width = Math.max(2, inp.value.length) + 'ch'; }
+  inp.oninput = fit;
+  set(localStorage.getItem('shed_skip_sec'));
+  inp.onfocus = function() { inp.select(); };
+  inp.onchange = function() { set(inp.value); localStorage.setItem('shed_skip_sec', skipSec); };
+  inp.onkeydown = function(e) { if (e.key === 'Enter' || e.key === 'Escape') inp.blur(); };
+})();
+
 /* ── Interactive timeline ───────────────────────── */
 (function () {
   var dragState = null;
@@ -1842,10 +1890,16 @@ document.getElementById('speedSlider').addEventListener('keydown', function (e) 
 
 document.addEventListener('keydown', function (e) {
   if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  // 1–9 play that marker, 0 plays the tenth. Cmd/Ctrl/Alt + number is left to the browser (it switches tabs).
+  var digit = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
+  if (digit && (e.key === digit[1] || e.code.indexOf('Digit') === 0)) {
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) playMarker((+digit[1] || 10) - 1);
+    return;
+  }
   switch (e.key) {
     case ' ':          e.preventDefault(); togglePlay(); break;
-    case 'ArrowLeft':  e.preventDefault(); skipBy(-(5 * currentSpeed)); break;
-    case 'ArrowRight': e.preventDefault(); skipBy(5 * currentSpeed); break;
+    case 'ArrowLeft':  e.preventDefault(); skipBy(-(skipSec * currentSpeed)); break;
+    case 'ArrowRight': e.preventDefault(); skipBy(skipSec * currentSpeed); break;
     case 'ArrowUp':    e.preventDefault(); applySpeed(Math.round((currentSpeed + 0.05) * 100) / 100); break;
     case 'ArrowDown':  e.preventDefault(); applySpeed(Math.round((currentSpeed - 0.05) * 100) / 100); break;
     case 't': case 'T': tap(); break;
@@ -1959,10 +2013,13 @@ function deleteMarker(id) {
 }
 
 function seekToMarker(time) {
-  if (loopA !== null && time < loopA) {
-    loopA = time;
-    document.getElementById('ptA').value = fmt(loopA);
-    var d = playerReady ? (player.getDuration() || 0) : (wsReady && ws ? (ws.getDuration() || 0) : 0);
+  var d = playerReady ? (player.getDuration() || 0) : (wsReady && ws ? (ws.getDuration() || 0) : 0);
+  var before = loopA !== null && time < loopA;
+  var after  = loopB !== null && d && time >= loopB;
+  // Widen the loop to reach a marker outside it, or playback would snap back to A.
+  if (before || after) {
+    if (before) { loopA = time; document.getElementById('ptA').value = fmt(loopA); }
+    if (after)  { loopB = d;    document.getElementById('ptB').value = fmt(loopB); }
     if (d) repaintLoop(d);
     syncRegion();
   }
@@ -1970,7 +2027,20 @@ function seekToMarker(time) {
     player.seekTo(time, true);
   } else {
     if (wsAudio) wsAudio.currentTime = time;
-    if (wsReady && ws) { var d = ws.getDuration(); if (d) ws.seekTo(time / d); }
+    if (wsReady && ws && d) ws.seekTo(time / d);
+  }
+}
+
+function playMarker(i) {
+  var m = markers[i];
+  if (!m || (!playerReady && (!wsReady || !ws))) return;
+  if (countdownActive) cancelCountdown();
+  pausedDuringCountdown = false;
+  seekToMarker(m.time);
+  if (playerReady) player.playVideo();
+  else {
+    if (wsAudio) wsAudio.play().catch(function(){});
+    if (!ws.isPlaying()) ws.play();
   }
 }
 
@@ -1981,7 +2051,7 @@ function renderMarkers() {
     list.innerHTML = '<div style="font-size:.72rem;color:var(--muted);padding:4px 2px">No markers yet</div>';
     return;
   }
-  markers.forEach(function(m) {
+  markers.forEach(function(m, i) {
     var item = document.createElement('div');
     item.className = 'marker-item';
     item.dataset.markerId = m.id;
@@ -2030,6 +2100,13 @@ function renderMarkers() {
     del.textContent = '×';
     del.onclick = function() { deleteMarker(m.id); };
 
+    var num = document.createElement('button');
+    num.className = 'marker-num';
+    num.textContent = i + 1;
+    num.title = i < 10 ? 'Play from here (press ' + (i + 1) % 10 + ')' : 'Play from here';
+    num.onclick = function() { num.blur(); playMarker(i); };
+
+    item.appendChild(num);
     item.appendChild(timeBtn);
     item.appendChild(label);
     item.appendChild(del);
@@ -2248,7 +2325,7 @@ function loadPlaylistItem(id) {
 
 function renderPlaylist() {
   var el = document.getElementById('playlistEl');
-  if (!el) return;
+  if (!el || historyDrag) return; // redrawn when the drag ends
   if (playlist.length === 0) {
     el.innerHTML = '<div style="font-size:.7rem;color:var(--muted);padding:4px 2px;">No history yet.</div>';
     return;
@@ -2259,7 +2336,7 @@ function renderPlaylist() {
     var thumbHtml = item.isAudio
       ? '<div class="playlist-thumb-icon">♪</div>'
       : '<img class="playlist-thumb" src="' + item.thumb + '" alt="" onerror="this.style.display=\'none\'">';
-    return '<div class="playlist-item' + (isActive ? ' active' : '') + '" onclick="loadPlaylistItem(\'' + item.id + '\')">' +
+    return '<div class="playlist-item' + (isActive ? ' active' : '') + '" data-id="' + escapeHtml(item.id) + '" onclick="loadPlaylistItem(\'' + item.id + '\')">' +
       thumbHtml +
       '<div class="playlist-info">' +
         '<div class="playlist-title">' + escapeHtml(item.title) + '</div>' +
@@ -2273,6 +2350,98 @@ function renderPlaylist() {
 function escapeHtml(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
+
+/* Hold and drag to reorder history */
+var historyDrag = null;
+
+// Puts an entry just above beforeId (or last). Order follows each entry's "at", so it syncs too.
+function movePlaylistItem(id, beforeId) {
+  var item = playlist.find(function(p) { return p.id === id; });
+  if (!item) return;
+  var rest = playlist.filter(function(p) { return p !== item; });
+  var i = beforeId ? rest.findIndex(function(p) { return p.id === beforeId; }) : rest.length;
+  if (i < 0 || playlist.indexOf(item) === i) return;
+  rest.splice(i, 0, item);
+  var up = rest[i - 1], down = rest[i + 1];
+  if (!up) item.at = Math.max(Date.now(), (down.at || 0) + 1);
+  else if (!down) item.at = up.at - 1000;
+  else item.at = (up.at + down.at) / 2;
+  var ordered = rest.every(function(p, n) { return p.at > 0 && (!n || rest[n - 1].at > p.at); });
+  if (!ordered) {
+    var now = Date.now();
+    rest.forEach(function(p, n) { p.at = now - n * 1000; });
+  }
+  playlist = rest;
+  savePlaylistStore();
+}
+
+(function() {
+  var list = document.getElementById('playlistEl'), press = null, holdTimer = null, scrollTimer = null, justDragged = false;
+
+  function scrollStep() {
+    if (!historyDrag) return;
+    var y = press.y, box = list.getBoundingClientRect();
+    if (y < box.top + 16) list.scrollTop -= 4;
+    else if (y > box.bottom - 16) list.scrollTop += 4;
+    place();
+  }
+  function place() {
+    var y = press.y, el = historyDrag;
+    var next = Array.from(list.children).find(function(c) {
+      if (c === el) return false;
+      var b = c.getBoundingClientRect();
+      return b.top + b.height / 2 > y;
+    }) || null;
+    if (next !== el.nextElementSibling) list.insertBefore(el, next);
+  }
+  // Starts after a short hold, or right away if the pointer moves.
+  function begin() {
+    clearTimeout(holdTimer);
+    if (!press || historyDrag) return;
+    if (!press.el.isConnected) { press = null; return; }
+    historyDrag = press.el;
+    historyDrag.classList.add('dragging');
+    list.classList.add('sorting');
+    try { list.setPointerCapture(press.id); } catch(_) {}
+    scrollTimer = setInterval(function() { if (press && press.moved) scrollStep(); }, 16);
+  }
+  function end(save) {
+    var el = historyDrag, moved = press && press.moved;
+    press = null;
+    clearTimeout(holdTimer);
+    clearInterval(scrollTimer);
+    if (!el) return;
+    var next = el.nextElementSibling;
+    historyDrag = null;
+    list.classList.remove('sorting');
+    justDragged = true; // so letting go doesn't also load the video
+    setTimeout(function() { justDragged = false; }, 0);
+    if (save && moved) movePlaylistItem(el.dataset.id, next && next.dataset.id);
+    renderPlaylist();
+  }
+
+  list.addEventListener('pointerdown', function(e) {
+    var el = e.target.closest('.playlist-item');
+    if (!el || e.button !== 0 || e.pointerType === 'touch' || e.target.closest('.playlist-del')) return;
+    press = { el: el, id: e.pointerId, y: e.clientY, startY: e.clientY, moved: false };
+    holdTimer = setTimeout(begin, 250);
+  });
+  document.addEventListener('pointermove', function(e) {
+    if (!press) return;
+    if (!e.buttons) { end(false); return; }
+    press.y = e.clientY;
+    if (Math.abs(press.y - press.startY) >= 5) press.moved = true;
+    if (!press.moved) return;
+    begin();
+    if (historyDrag) place();
+  });
+  document.addEventListener('pointerup', function() { end(true); });
+  document.addEventListener('pointercancel', function() { end(false); });
+  list.addEventListener('dragstart', function(e) { e.preventDefault(); });
+  list.addEventListener('click', function(e) {
+    if (justDragged) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+})();
 
 var historyOpen = true;
 function toggleHistory() {
