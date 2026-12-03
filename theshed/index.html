@@ -445,16 +445,6 @@
     .loop-time-input:focus { border-color: #b8b0a6; background: #f8f5f2; }
     .loop-time-input::placeholder { color: var(--muted); }
 
-    #countdownToggle {
-      background: transparent; color: var(--muted);
-      border: 1px solid var(--border);
-      font-size: .75rem; padding: 5px 10px;
-    }
-    #countdownToggle:hover { background: var(--surface); }
-    #countdownToggle.active {
-      background: #ebfbee; color: var(--green);
-      border-color: #b2f2bb;
-    }
 
     .btn-clear {
       background: transparent; color: var(--muted);
@@ -547,12 +537,6 @@
     }
     #tapBtn:hover, #metroTapBtn:hover { background: var(--border); }
     #tapBtn.flash, #metroTapBtn.flash { background: var(--text); color: #fff; border-color: var(--text); }
-
-    #detectBtn {
-      background: var(--surface); color: var(--text);
-      border: 1px solid var(--border);
-    }
-    #detectBtn:hover { background: var(--border); }
 
     /* ── Keyboard shortcuts ───────────────────────── */
     .shortcuts-grid {
@@ -1091,7 +1075,6 @@
              style="color:var(--col-b)" onchange="setLoopPoint('b', this.value)"
              onkeydown="if(event.key==='Enter'){setLoopPoint('b',this.value);this.blur();}" />
     </div>
-    <button id="countdownToggle" onclick="toggleCountdown()">4-beat count-in</button>
     <button class="btn-clear" onclick="resetLoop()">Reset</button>
   </div>
   <div class="hint">Drag timeline or type a time (m:ss) to set loop</div>
@@ -1129,10 +1112,8 @@
     <input type="number" id="bpmInput" placeholder="120" min="20" max="400"
            oninput="onBPMInput(this.value)" />
     <button id="tapBtn" onclick="tap()">Tap Tempo</button>
-    <button id="detectBtn" onclick="detectBPM()">Detect BPM</button>
     <button class="btn-ghost" onclick="applySpeed(1)">Reset speed</button>
   </div>
-  <div class="hint" id="detectHint" style="display:none">Play the music through speakers — the mic will listen for the beat</div>
 
 </div>
 
@@ -1192,9 +1173,6 @@ var tapTimer     = null;
 var metroTapTimer = null;
 var currentSpeed = 1;
 
-var countdownEnabled = false;
-var countdownActive  = false;
-var countdownAC      = null;
 
 var ticker       = null;
 var toastTimer   = null;
@@ -1523,14 +1501,7 @@ function tick() {
         repaintLoop(d);
       }
       if (loopA !== null && loopB !== null) {
-        if (!countdownActive) {
-          if (t >= loopB) {
-            if (countdownEnabled) startCountdown();
-            else player.seekTo(loopA, true);
-          } else if (t < loopA) {
-            player.seekTo(loopA, true);
-          }
-        }
+        if (t >= loopB || t < loopA) player.seekTo(loopA, true);
       }
     } catch (_) {}
   } else if (wsReady) {
@@ -1549,13 +1520,9 @@ function tick() {
         repaintLoop(d);
       }
       if (loopA !== null && loopB !== null) {
-        if (!countdownActive) {
-          if (t >= loopB) {
-            if (countdownEnabled) startCountdown();
-            else { if (wsAudio) wsAudio.currentTime = loopA; ws.seekTo(loopA / d); }
-          } else if (t < loopA) {
-            if (wsAudio) wsAudio.currentTime = loopA; ws.seekTo(loopA / d);
-          }
+        if (t >= loopB || t < loopA) {
+          if (wsAudio) wsAudio.currentTime = loopA;
+          ws.seekTo(loopA / d);
         }
       }
     } catch (_) {}
@@ -1600,36 +1567,16 @@ function repaintLoop(d) {
 }
 
 /* ── Transport ──────────────────────────────────── */
-var countdownTimer = null;
-var pausedDuringCountdown = false;
-
-function cancelCountdown() {
-  countdownActive = false;
-  pausedDuringCountdown = true;
-  if (countdownTimer) { clearTimeout(countdownTimer); countdownTimer = null; }
-  if (countdownAC) {
-    try { countdownAC.ctx.close(); } catch(_) {}
-    countdownAC = null;
-  }
-  if (countdownEnabled) countdownAC = makeAudioCtxWithLimiter();
-}
-
 function togglePlay() {
   if (metroRunning) { stopMetro(); return; }
-  if (countdownActive) { cancelCountdown(); return; }
   if (playerReady) {
     var s = player.getPlayerState();
-    if (s === YT.PlayerState.PLAYING) { pausedDuringCountdown = false; player.pauseVideo(); }
-    else if (pausedDuringCountdown) { pausedDuringCountdown = false; startCountdown(true); }
+    if (s === YT.PlayerState.PLAYING) player.pauseVideo();
     else player.playVideo();
   } else if (wsReady && ws) {
     if (ws.isPlaying()) {
-      pausedDuringCountdown = false;
       ws.pause();
       if (wsAudio) wsAudio.pause();
-    } else if (pausedDuringCountdown) {
-      pausedDuringCountdown = false;
-      startCountdown(true);
     } else {
       if (wsAudio) { wsAudio.currentTime = ws.getCurrentTime(); wsAudio.play().catch(function(){}); }
       ws.play();
@@ -2034,8 +1981,6 @@ function seekToMarker(time) {
 function playMarker(i) {
   var m = markers[i];
   if (!m || (!playerReady && (!wsReady || !ws))) return;
-  if (countdownActive) cancelCountdown();
-  pausedDuringCountdown = false;
   seekToMarker(m.time);
   if (playerReady) player.playVideo();
   else {
@@ -2112,138 +2057,6 @@ function renderMarkers() {
     item.appendChild(del);
     list.appendChild(item);
   });
-}
-
-/* ── BPM Detection ──────────────────────────────── */
-var bpmDetecting   = false;
-var bpmAudioCtx    = null;
-var bpmInterval    = null;
-
-async function detectBPM() {
-  if (bpmDetecting) { stopBPMDetect('Cancelled'); return; }
-  if (!playerReady && (!wsReady || !ws)) { toast('Load a video or audio file first'); return; }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    toast('Microphone not supported in this browser. Use Tap Tempo.');
-    return;
-  }
-
-  try {
-    document.getElementById('detectHint').style.display = 'block';
-    var stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
-      video: false
-    });
-    document.getElementById('detectHint').style.display = 'none';
-
-    bpmDetecting = true;
-    var btn = document.getElementById('detectBtn');
-    btn.style.background = 'var(--text)';
-    btn.style.color = '#fff';
-
-    bpmAudioCtx = new AudioContext();
-    var source  = bpmAudioCtx.createMediaStreamSource(stream);
-
-    var hp = bpmAudioCtx.createBiquadFilter();
-    hp.type = 'highpass'; hp.frequency.value = 60;
-    var lp = bpmAudioCtx.createBiquadFilter();
-    lp.type = 'lowpass';  lp.frequency.value = 1000;
-    source.connect(hp); hp.connect(lp);
-
-    var analyser = bpmAudioCtx.createAnalyser();
-    analyser.fftSize = 1024;
-    analyser.smoothingTimeConstant = 0.0;
-    lp.connect(analyser);
-
-    var buf      = new Float32Array(analyser.frequencyBinCount);
-    var samples  = [];
-    var RATE     = 30;
-    var SECS     = 15;
-    var elapsed  = 0;
-
-    bpmInterval = setInterval(function() {
-      analyser.getFloatTimeDomainData(buf);
-      var e = 0;
-      for (var i = 0; i < buf.length; i++) e += buf[i] * buf[i];
-      samples.push(e / buf.length);
-      elapsed++;
-
-      var left = SECS - Math.floor(elapsed / RATE);
-      document.getElementById('detectBtn').textContent = left > 0 ? left + 's…' : 'Analysing…';
-
-      if (elapsed >= SECS * RATE) {
-        clearInterval(bpmInterval);
-        stream.getTracks().forEach(function(t) { t.stop(); });
-        var bpm = calcBPM(samples, RATE);
-        if (bpm && bpm >= 40 && bpm <= 280) {
-          baseBPM = Math.round(bpm);
-          document.getElementById('bpmInput').value = baseBPM;
-          refreshBPM();
-          stopBPMDetect('Detected ' + baseBPM + ' BPM');
-        } else {
-          stopBPMDetect('Could not detect BPM — try Tap Tempo');
-        }
-      }
-    }, 1000 / RATE);
-
-    stream.getAudioTracks()[0].addEventListener('ended', function() {
-      clearInterval(bpmInterval);
-      stopBPMDetect('Audio stream ended');
-    });
-
-  } catch (err) {
-    document.getElementById('detectHint').style.display = 'none';
-    toast('Could not capture audio. Use Tap Tempo instead.');
-    stopBPMDetect('');
-  }
-}
-
-function stopBPMDetect(msg) {
-  bpmDetecting = false;
-  if (bpmInterval) { clearInterval(bpmInterval); bpmInterval = null; }
-  if (bpmAudioCtx) { bpmAudioCtx.close(); bpmAudioCtx = null; }
-  var btn = document.getElementById('detectBtn');
-  btn.textContent = 'Detect BPM';
-  btn.style.background = '';
-  btn.style.color = '';
-  if (msg) toast(msg);
-}
-
-function calcBPM(energies, sampleRate) {
-  if (energies.length < sampleRate * 4) return null;
-
-  var max = 0, sum = 0;
-  for (var i = 0; i < energies.length; i++) {
-    if (energies[i] > max) max = energies[i];
-    sum += energies[i];
-  }
-  if (max === 0) return null;
-  var mean = sum / energies.length;
-  if (max / mean < 1.2) return null;
-
-  var n = energies.length;
-  var norm = new Array(n);
-  var nmean = 0;
-  for (var i = 0; i < n; i++) { norm[i] = energies[i] / max; nmean += norm[i]; }
-  nmean /= n;
-  for (var i = 0; i < n; i++) norm[i] -= nmean;
-
-  var minLag = Math.floor(sampleRate * 60 / 220);
-  var maxLag = Math.min(Math.floor(sampleRate * 60 / 40), Math.floor(n / 2));
-
-  var bestCorr = -Infinity, bestLag = -1;
-  for (var lag = minLag; lag <= maxLag; lag++) {
-    var c = 0, cnt = n - lag;
-    for (var i = 0; i < cnt; i++) c += norm[i] * norm[i + lag];
-    c /= cnt;
-    if (c > bestCorr) { bestCorr = c; bestLag = lag; }
-  }
-
-  if (bestLag < 0 || bestCorr < 0.001) return null;
-
-  var bpm = 60 * sampleRate / bestLag;
-  while (bpm < 60)  bpm *= 2;
-  while (bpm > 200) bpm /= 2;
-  return bpm;
 }
 
 if (window.location.protocol === 'file:') {
@@ -2500,71 +2313,6 @@ loadPlaylist();
     ticks.appendChild(span);
   });
 })();
-
-/* ── Count-in ───────────────────────────────── */
-function toggleCountdown() {
-  countdownEnabled = !countdownEnabled;
-  document.getElementById('countdownToggle')
-    .classList.toggle('active', countdownEnabled);
-  if (countdownEnabled) {
-    if (!countdownAC || countdownAC.ctx.state === 'closed') {
-      countdownAC = makeAudioCtxWithLimiter();
-    }
-    countdownAC.ctx.resume();
-  } else {
-    if (countdownAC) { countdownAC.ctx.close(); countdownAC = null; }
-  }
-}
-
-function startCountdown(forcePlay) {
-  countdownActive = true;
-
-  var wasPlaying;
-  if (playerReady) {
-    wasPlaying = forcePlay || player.getPlayerState() === YT.PlayerState.PLAYING;
-    player.pauseVideo();
-    player.seekTo(loopA, true);
-  } else {
-    wasPlaying = forcePlay || (ws && ws.isPlaying());
-    if (ws) ws.pause();
-    if (wsAudio) wsAudio.pause();
-    if (wsAudio) wsAudio.currentTime = loopA;
-    if (wsReady && ws) { var d = ws.getDuration(); if (d) ws.seekTo(loopA / d); }
-  }
-
-  var ac      = countdownAC;
-  var ctx     = ac ? ac.ctx : null;
-  var beatSec = 60 / getMetroBPM();
-
-  if (ctx && ctx.state !== 'closed') {
-    for (var i = 0; i < 4; i++) {
-      scheduleCountClick(ctx, ctx.currentTime + i * beatSec, i === 0, ac.limiter);
-    }
-  }
-
-  countdownTimer = setTimeout(function () {
-    countdownTimer = null;
-    countdownActive = false;
-    if (!wasPlaying) return;
-    if (playerReady) { player.playVideo(); }
-    else {
-      if (wsAudio) { wsAudio.currentTime = ws ? ws.getCurrentTime() : loopA; wsAudio.play().catch(function(){}); }
-      if (ws) ws.play();
-    }
-  }, 4 * beatSec * 1000 + 60);
-}
-
-function scheduleCountClick(ctx, when, accent, limiter) {
-  var osc  = ctx.createOscillator();
-  var gain = ctx.createGain();
-  osc.connect(gain);
-  gain.connect(limiter || ctx.destination);
-  osc.frequency.value = accent ? 1200 : 900;
-  gain.gain.setValueAtTime(accent ? metroVolume : metroVolume * 0.55, when);
-  gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.04);
-  osc.start(when);
-  osc.stop(when + 0.05);
-}
 
 /* ── Metronome ───────────────────────────────── */
 var metroVolume   = 3.0;
