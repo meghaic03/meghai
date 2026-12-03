@@ -814,7 +814,6 @@
 
     /* ── Accounts ─────────────────────────────────── */
     #account { position: relative; z-index: 900; margin-left: auto; align-self: flex-end; font-size: .8rem; text-align: right; }
-    #account[hidden] { display: none; }
     .account-link {
       background: none; border: none; cursor: pointer;
       color: var(--text); font-family: inherit; font-size: .8rem;
@@ -896,7 +895,7 @@
     <h1>The Shed</h1>
     <p>Loop · Slow Down · Transcribe</p>
   </div>
-  <div id="account" hidden>
+  <div id="account">
     <div id="account-out">
       <button class="account-link" id="account-open" aria-describedby="account-tip">sign up/log in</button>
       <div id="account-tip" role="tooltip">New requested feature! Save your videos and markers for easy access across different devices, or if you clear your cache.</div>
@@ -1130,7 +1129,6 @@ var pendingId   = null;
 /* ── WaveSurfer ─────────────────────────────────── */
 var ws       = null;
 var wsReady  = false;
-var wsRegion = null;
 var wsAudio  = null; // parallel <audio> for pitch-preserving playback
 
 /* ── Mode ───────────────────────────────────────── */
@@ -1244,7 +1242,6 @@ function loadVideo() {
 var AUDIO_DB_NAME    = 'shed_audio';
 var AUDIO_DB_VERSION = 1;
 var AUDIO_DB_STORE   = 'files';
-var currentAudioName = null;
 
 function getAudioDB() {
   return new Promise(function(resolve, reject) {
@@ -1313,7 +1310,7 @@ function handleAudioFileInput(input) {
 function showAudioDropzone() {
   wsReady = false;
   if (wsAudio) { wsAudio.pause(); wsAudio.src = ''; wsAudio = null; }
-  if (ws) { ws.destroy(); ws = null; wsRegion = null; }
+  if (ws) { ws.destroy(); ws = null; }
   document.getElementById('waveform-zoom-row').style.visibility = 'hidden';
   var ph = document.getElementById('ws-playhead-tri');
   if (ph) ph.style.display = 'none';
@@ -1346,7 +1343,6 @@ function _showWaveErrorUI(msg) {
 /* ── Audio file: load into WaveSurfer ───────────── */
 function loadAudio(blobUrl, id, name) {
   currentVideoId   = id;
-  currentAudioName = name;
   applyMode('waveform');
   loadMarkers(id);
   addToHistory(id, true, name);
@@ -1355,7 +1351,7 @@ function loadAudio(blobUrl, id, name) {
 
   wsReady = false;
   if (wsAudio) { wsAudio.pause(); wsAudio.src = ''; wsAudio = null; }
-  if (ws) { ws.destroy(); ws = null; wsRegion = null; }
+  if (ws) { ws.destroy(); ws = null; }
 
   ws = WaveSurfer.create({
     container:     '#waveform-el',
@@ -1432,9 +1428,8 @@ function loadAudio(blobUrl, id, name) {
 function syncRegion() {
   if (!wsReady || !ws || !ws.regions) return;
   ws.regions.clear();
-  wsRegion = null;
   if (loopA !== null && loopB !== null) {
-    wsRegion = ws.regions.add({
+    ws.regions.add({
       start: loopA,
       end:   loopB,
       color: 'rgba(35,131,226,.09)',
@@ -2183,7 +2178,6 @@ if (window.location.protocol === 'file:') {
 /* ── History / Playlist ─────────────────────────── */
 var PLAYLIST_KEY = 'shed_playlist';
 var playlist = [];
-var activePlaylistId = null;
 
 function loadPlaylist() {
   try { playlist = JSON.parse(localStorage.getItem(PLAYLIST_KEY)) || []; }
@@ -2237,7 +2231,6 @@ function removeFromPlaylist(id) {
 function loadPlaylistItem(id) {
   var item = playlist.find(function(p){ return p.id === id; });
   if (!item) return;
-  activePlaylistId = id;
   applySpeed(1);
   if (item.isAudio) {
     loadAudioFromDB(id).then(function(record) {
@@ -2692,10 +2685,7 @@ function stopMetro() {
 
   var $ = function(id) { return document.getElementById(id); };
   var box = $('account'), dlg = $('account-dialog');
-  var configured = !!(SUPABASE_URL && SUPABASE_KEY);
   var isLocal = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  if (!configured && !isLocal) return; // stay hidden on the live site until connected
-  box.hidden = false;
 
   var sb = null, user = null, mode = 'signup', busy = false;
 
@@ -2824,7 +2814,6 @@ function stopMetro() {
     if (busy) return;
     var email = $('account-email').value.trim(), pw = $('account-password').value;
     if ((mode === 'signup' || mode === 'reset') && pw.length < 6) { setStatus('Use at least 6 characters for your password.'); return; }
-    if (!configured) { setStatus('Accounts aren\'t connected yet.'); return; }
     busy = true; $('account-submit').disabled = true; setStatus('');
     ready.then(function() { return actions[mode](email, pw); })
       .catch(function(err) { setStatus(friendly(err)); })
@@ -2986,7 +2975,7 @@ function stopMetro() {
 
   /* ── Start ── */
   if (/[#&?]error_code=/.test(location.hash + location.search)) toast('That link expired or was already used');
-  var ready = !configured ? Promise.resolve() : new Promise(function(resolve, reject) {
+  var ready = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
     s.src = LIB; s.onload = resolve; s.onerror = function() { reject(new Error('Could not load accounts')); };
     document.head.appendChild(s);
