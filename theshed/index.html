@@ -281,10 +281,23 @@
     header .header-text h1 { font-size: 4rem; font-weight: 400; font-family: 'Aladin', cursive; letter-spacing: .02em; line-height: 1; }
     header .header-text p  { font-size: .72rem; color: var(--muted); margin-top: 4px; }
     header img#header-cat  { height: 80px; width: auto; }
+    #whats-new {
+      display: inline-flex; align-items: center; gap: 5px; margin-left: 8px;
+      background: #ffe2b0; color: #a65a00; border-radius: 999px;
+      padding: 1px 8px; font-size: .68rem; text-decoration: none; vertical-align: 1px;
+    }
+    #whats-new:hover { background: #ffd690; }
+    /* mango glow until clicked */
+    #whats-new.is-new { animation: mango-glow 1.8s ease-in-out infinite; }
+    @keyframes mango-glow {
+      0%, 100% { box-shadow: 0 0 3px rgba(255,160,40,.35); }
+      50%      { box-shadow: 0 0 8px rgba(255,160,40,.9), 0 0 18px rgba(255,180,60,.6); }
+    }
+    @media (prefers-reduced-motion: reduce) { #whats-new.is-new { animation: none; box-shadow: 0 0 8px rgba(255,160,40,.8); } }
     .coffee-link {
       display: block; width: fit-content;
       margin: 20px 0 24px;
-      font-size: .72rem; color: var(--muted);
+      font-size: .78rem; color: var(--muted);
       text-decoration: none;
     }
     .coffee-link:hover { color: var(--text); text-decoration: underline; }
@@ -835,14 +848,6 @@
       padding: 5px 10px; border-radius: 999px;
     }
     .account-link:hover { text-decoration: underline; }
-    #account.is-new .account-link { animation: account-glow 1.8s ease-in-out infinite; }
-    @keyframes account-glow {
-      0%, 100% { color: var(--text); text-shadow: 0 0 3px rgba(240,170,20,.35); }
-      50%      { color: #8a5a00; text-shadow: 0 0 6px rgba(245,170,0,.95), 0 0 14px rgba(245,170,0,.8), 0 0 24px rgba(255,190,40,.6); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #account.is-new .account-link { animation: none; color: #8a5a00; text-shadow: 0 0 6px rgba(245,170,0,.9), 0 0 14px rgba(245,170,0,.7); }
-    }
     #account-tip {
       visibility: hidden; opacity: 0; transition: opacity .15s ease;
       position: absolute; top: calc(100% + 8px); right: 0; width: 240px;
@@ -861,6 +866,26 @@
       width: calc(100% - 32px); max-width: 340px; padding: 28px;
       box-shadow: 0 12px 40px rgba(30,26,22,.18);
     }
+    #whats-new-dialog {
+      margin: auto; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--bg); color: var(--text); padding: 24px 24px 20px;
+      width: calc(100% - 32px); max-width: 380px; max-height: calc(100vh - 32px);
+      box-shadow: 0 12px 40px rgba(30,26,22,.18);
+    }
+    #whats-new-dialog::backdrop { background: rgba(30,26,22,.35); }
+    #whats-new-dialog p { font-family: 'Aladin', cursive; font-size: 1.4rem; line-height: 1.2; margin: 0 24px 14px 0; }
+    #whats-new-dialog p span { display: block; font-family: 'Josefin Sans', sans-serif; font-size: .9rem; margin-top: 6px; }
+    .whats-new-preview { position: relative; display: block; width: 240px; margin: 0 auto; border-radius: 10px; overflow: hidden; }
+    .whats-new-preview img { display: block; width: 100%; aspect-ratio: 518 / 837; object-fit: cover; max-height: calc(100vh - 260px); background: var(--border); }
+    .whats-new-preview::after {
+      content: '▶'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 58px; height: 58px; border-radius: 50%; padding-left: 4px; box-sizing: border-box;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.55); color: #fff; font-size: 1.4rem; transition: transform .15s;
+    }
+    .whats-new-preview:hover::after { transform: translate(-50%, -50%) scale(1.08); }
+    #whats-new-dialog .btn-dark { display: block; width: 100%; margin-top: 16px; padding: 10px 13px; border-radius: 6px; font-size: .85rem; font-weight: 500; text-align: center; text-decoration: none; box-sizing: border-box; }
+    .whats-new-ask { font-size: .75rem; color: #6f6964; text-align: center; margin-top: 10px; }
     #account-dialog::backdrop { background: rgba(30,26,22,.35); }
     .account-tabs { display: flex; gap: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
     .account-tabs button {
@@ -908,7 +933,9 @@
   <img id="header-cat" src="cats/bassc.png" alt="bass cat" />
   <div class="header-text">
     <h1>The Shed</h1>
-    <p>Loop · Slow Down · Transcribe</p>
+    <p>Loop · Slow Down · Transcribe
+      <!-- To announce a new video: change this link and new-features.jpg; the dot comes back for everyone. -->
+      <a id="whats-new" href="https://www.instagram.com/reel/Dgge-oGNhas/" target="_blank" rel="noopener">NEW FEATURES!</a></p>
   </div>
   <div id="account">
     <div id="account-out">
@@ -2059,6 +2086,27 @@ function renderMarkers() {
   });
 }
 
+// "new features!" has a dot until clicked (per video), and opens a preview that links to Instagram.
+window.addEventListener('DOMContentLoaded', function() {
+  var a = document.getElementById('whats-new'), key = 'shed_seen_' + a.href;
+  var dlg = document.getElementById('whats-new-dialog');
+  try { a.classList.toggle('is-new', localStorage.getItem(key) !== '1'); } catch (e) {}
+  dlg.querySelectorAll('.whats-new-go').forEach(function(go) {
+    go.href = a.href;
+    go.addEventListener('click', function() { dlg.close(); });
+  });
+  a.addEventListener('click', function(e) {
+    a.classList.remove('is-new');
+    try { localStorage.setItem(key, '1'); } catch (e) {}
+    if (!dlg.showModal) return; // very old browser: just open Instagram
+    e.preventDefault();
+    dlg.showModal();
+  });
+  document.getElementById('whats-new-close').onclick = function() { dlg.close(); };
+  dlg.addEventListener('click', function(e) { if (e.target === dlg) dlg.close(); }); // click outside
+  dlg.addEventListener('keydown', function(e) { e.stopPropagation(); }); // keep playback shortcuts out
+});
+
 if (window.location.protocol === 'file:') {
   var devNotice = document.createElement('script');
   devNotice.src = new URL('dev-notice.js', window.location.href).href; // bypass <base>
@@ -2574,6 +2622,16 @@ function stopMetro() {
   }, true);
 </script>
 <!-- Accounts: optional login that syncs YouTube history and markers -->
+<dialog id="whats-new-dialog" aria-labelledby="whats-new-title">
+  <button class="notice-close" type="button" id="whats-new-close" aria-label="Close">×</button>
+  <p id="whats-new-title">I've added some new features!<span>Take a look:</span></p>
+  <a class="whats-new-preview whats-new-go" target="_blank" rel="noopener" aria-label="Watch on Instagram">
+    <img src="new-features.jpg" alt="Video: The Shed new features" loading="lazy" />
+  </a>
+  <a class="btn-dark whats-new-go" target="_blank" rel="noopener">Watch on Instagram</a>
+  <div class="whats-new-ask"><span style="color:#e03e3e">&#9829;&#xFE0E;</span> Likes, comments, and shares (or copy-links) really help me out <span style="color:#e03e3e">&#9829;&#xFE0E;</span></div>
+</dialog>
+
 <dialog id="account-dialog" aria-label="Sign up or log in">
   <button class="notice-close" type="button" id="account-close" aria-label="Close">×</button>
   <div class="account-tabs" id="account-tabs" role="tablist">
@@ -2598,7 +2656,7 @@ function stopMetro() {
   // Emailed links come back here; must be listed in Supabase > Authentication > URL Configuration.
   var RETURN_URL = location.origin + '/theshed/';
   var LIB = 'https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';
-  var SEEN_KEY = 'shed_account_seen_v1', OWNER_KEY = 'shed_sync_owner', BASE_PREFIX = 'shed_sync_base_';
+  var OWNER_KEY = 'shed_sync_owner', BASE_PREFIX = 'shed_sync_base_';
 
   var $ = function(id) { return document.getElementById(id); };
   var box = $('account'), dlg = $('account-dialog');
@@ -2608,12 +2666,6 @@ function stopMetro() {
 
   /* ── UI ── */
   function getJSON(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
-  function markSeen() {
-    box.classList.remove('is-new');
-    try { localStorage.setItem(SEEN_KEY, '1'); } catch (e) {}
-  }
-  try { box.classList.toggle('is-new', localStorage.getItem(SEEN_KEY) !== '1'); } catch (e) {}
-  $('account-out').addEventListener('mouseleave', markSeen);
 
   // signup | login | forgot (request a reset link) | reset (choose a new password) | sent (check your email)
   var SUBMIT = { signup: 'Sign up', login: 'Log in', forgot: 'Send reset link', reset: 'Save password' };
@@ -2642,7 +2694,7 @@ function stopMetro() {
   $('account-tab-login').onclick  = function() { setTab('login'); };
   $('account-forgot').onclick     = function() { setTab('forgot'); $('account-email').focus(); };
   $('account-open').onclick = function() {
-    markSeen(); setTab(mode === 'signup' ? 'signup' : 'login'); dlg.showModal(); $('account-email').focus();
+    setTab(mode === 'signup' ? 'signup' : 'login'); dlg.showModal(); $('account-email').focus();
   };
   $('account-close').onclick = function() { dlg.close(); };
   dlg.addEventListener('mousedown', function(e) {
