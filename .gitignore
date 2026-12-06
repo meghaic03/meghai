@@ -4,3 +4,5 @@
 *.mov
 theshed/dev-notice.js
 theshed/shed-digest.sql
+!videos/*.mp4
+portfolio_media/*_ogsize.jpg
