@@ -57,6 +57,17 @@
 
     body { margin: 0; padding: 0; }
 
+    /* ── Overall scale ────────────────────────────── */
+    /* Everything on desktop is drawn larger; phones keep 1x.
+       Rules sized to the screen (vh/vw) divide by --z so they still fit. */
+    /* --zi = 1 / --z: undoes the scale for the waveform drawing, so its bars
+       keep their size while its box grows (more waveform fits instead). */
+    :root { --z: 1; --zi: 1; }
+    @media (min-width: 681px)  { :root { --z: 1.03; --zi: 0.970874; } }
+    @media (min-width: 1400px) { :root { --z: 1.05; --zi: 0.952381; } }
+    body { zoom: var(--z); }
+    #waveform-el > wave { zoom: var(--zi); } /* outer wrapper only; the progress layer is a nested <wave> */
+
     #mobile-message {
       display: none;
       position: fixed;
@@ -175,7 +186,7 @@
 
     /* ── Sidebar scroll ───────────────────────────── */
     .sidebar {
-      max-height: calc(100vh - 48px);
+      max-height: calc(100vh / var(--z) - 48px);
       overflow-y: auto;
       /* extend into the page's right padding so scrollbars clear the content */
       box-sizing: border-box;
@@ -259,7 +270,7 @@
 
     /* ── Cat border ───────────────────────────────── */
     #cat-border {
-      width: 100vw;
+      width: calc(100vw / var(--z));
       position: relative; left: 50%; transform: translateX(-50%);
       display: flex; align-items: flex-end;
       overflow: hidden;
@@ -869,14 +880,14 @@
     #whats-new-dialog {
       margin: auto; border: 1px solid var(--border); border-radius: 10px;
       background: var(--bg); color: var(--text); padding: 24px 24px 20px;
-      width: calc(100% - 32px); max-width: 380px; max-height: calc(100vh - 32px);
+      width: calc(100% - 32px); max-width: 380px; max-height: calc(100vh / var(--z) - 32px);
       box-shadow: 0 12px 40px rgba(30,26,22,.18);
     }
     #whats-new-dialog::backdrop { background: rgba(30,26,22,.35); }
     #whats-new-dialog p { font-family: 'Aladin', cursive; font-size: 1.4rem; line-height: 1.2; margin: 0 24px 14px 0; }
     #whats-new-dialog p span { display: block; font-family: 'Josefin Sans', sans-serif; font-size: .9rem; margin-top: 6px; }
     .whats-new-preview { position: relative; display: block; width: 240px; margin: 0 auto; border-radius: 10px; overflow: hidden; }
-    .whats-new-preview img { display: block; width: 100%; aspect-ratio: 518 / 837; object-fit: cover; max-height: calc(100vh - 260px); background: var(--border); }
+    .whats-new-preview img { display: block; width: 100%; aspect-ratio: 518 / 837; object-fit: cover; max-height: calc(100vh / var(--z) - 260px); background: var(--border); }
     .whats-new-preview::after {
       content: '▶'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
       width: 58px; height: 58px; border-radius: 50%; padding-left: 4px; box-sizing: border-box;
@@ -1144,7 +1155,7 @@
 
 </div>
 
-<a class="coffee-link" href="https://venmo.com/u/meghai" target="_blank" rel="noopener">☕ buy me a coffee · venmo @meghai</a>
+<a class="coffee-link" href="https://venmo.com/u/meghai" target="_blank" rel="noopener">☕ buy me a coffee · venmo @meghai ♥️</a>
 
 </div><!-- /.layout -->
 
@@ -1395,7 +1406,7 @@ function loadAudio(blobUrl, id, name) {
     cursorColor:   '#1e1a16',
     cursorWidth:   2,
     barWidth: 2, barGap: 1, barRadius: 2,
-    height:        250,
+    height:        Math.round(250 * pageZoom()),
     normalize:     true,
     interact:      true,
     scrollParent:  true,
@@ -1403,6 +1414,13 @@ function loadAudio(blobUrl, id, name) {
     partialRender: true,
     plugins: [ WaveSurfer.regions.create({ dragSelection: false }) ]
   });
+  // Clicks arrive in screen pixels; the waveform scrolls in its own pixels.
+  // Convert between them so seeking lands where you click at any page scale.
+  var wsProgressPx = ws.drawer.getProgressPixels;
+  ws.drawer.getProgressPixels = function (bbox, clientX) {
+    var w = this.wrapper.offsetWidth, scale = w ? bbox.width / w : 1;
+    return wsProgressPx.call(this, bbox, clientX) / (scale || 1);
+  };
 
   ws.load(blobUrl);
 
@@ -1478,6 +1496,9 @@ function syncRegion() {
   }
 }
 
+// Page scale set by CSS (body zoom); the waveform drawing is unscaled.
+function pageZoom() { return parseFloat(getComputedStyle(document.body).zoom) || 1; }
+
 function onZoomSlider(val) {
   if (ws) ws.zoom(parseInt(val));
 }
@@ -1492,7 +1513,7 @@ function updateWsPlayhead() {
   if (!wrapper) { ph.style.display = 'none'; return; }
   var px = (ws.getCurrentTime() / dur) * wrapper.scrollWidth - wrapper.scrollLeft;
   ph.style.display = (px >= 0 && px <= wrapper.offsetWidth) ? '' : 'none';
-  ph.style.left    = px + 'px';
+  ph.style.left    = (px / pageZoom()) + 'px';
 }
 
 function extractId(url) {
