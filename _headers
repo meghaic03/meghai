@@ -1,0 +1,11 @@
+/videos/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/portfolio_media/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/yes-v2.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/back-v2.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

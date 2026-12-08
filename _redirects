@@ -1,0 +1,3 @@
+/jazz      /theshed           302
+/jazz/     /theshed           302
+/jazz/*    /theshed/:splat    302
