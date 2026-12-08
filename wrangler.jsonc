@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers config: serve this repo as a static site.
+  // _redirects and _headers in the repo root are applied automatically.
+  "name": "meghai",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  }
+}

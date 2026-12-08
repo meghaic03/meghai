@@ -1,0 +1,14 @@
+# Files in the repo that should not be published on the site
+.git
+.github
+.gitignore
+.assetsignore
+.wrangler
+wrangler.jsonc
+vercel.json
+CNAME
+.DS_Store
+**/.DS_Store
+*.sql
+.claude
+**/.claude
