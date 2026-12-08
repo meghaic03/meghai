@@ -2218,13 +2218,13 @@ function renderPlaylist() {
     var thumbHtml = item.isAudio
       ? '<div class="playlist-thumb-icon">♪</div>'
       : '<img class="playlist-thumb" src="' + item.thumb + '" alt="" onerror="this.style.display=\'none\'">';
-    return '<div class="playlist-item' + (isActive ? ' active' : '') + '" data-id="' + escapeHtml(item.id) + '" onclick="loadPlaylistItem(\'' + item.id + '\')">' +
+    return '<div class="playlist-item' + (isActive ? ' active' : '') + '" data-id="' + escapeHtml(item.id) + '">' +
       thumbHtml +
       '<div class="playlist-info">' +
         '<div class="playlist-title">' + escapeHtml(item.title) + '</div>' +
         '<div class="playlist-meta">' + (cnt > 0 ? cnt + ' marker' + (cnt !== 1 ? 's' : '') : 'no markers') + '</div>' +
       '</div>' +
-      '<button class="playlist-del" onclick="event.stopPropagation();removeFromPlaylist(\'' + item.id + '\')" title="Remove">&#x2715;</button>' +
+      '<button class="playlist-del" title="Remove">&#x2715;</button>' +
     '</div>';
   }).join('');
 }
@@ -2323,6 +2323,14 @@ function movePlaylistItem(id, beforeId) {
   list.addEventListener('click', function(e) {
     if (justDragged) { e.stopPropagation(); e.preventDefault(); }
   }, true);
+  // Rows have no inline onclick: some ad-block extensions force any element
+  // whose onclick contains "_" to display:block, which broke audio rows (audio_<id>).
+  list.addEventListener('click', function(e) {
+    var row = e.target.closest('.playlist-item');
+    if (!row) return;
+    if (e.target.closest('.playlist-del')) removeFromPlaylist(row.dataset.id);
+    else loadPlaylistItem(row.dataset.id);
+  });
 })();
 
 var historyOpen = true;
