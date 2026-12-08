@@ -549,6 +549,19 @@ a, button, [onclick], .bento-tile, .poster-cell, .freelance-item {
   cursor: none;
 }
 
+/* Side-by-side: text + image grid on the left, embedded post on the right */
+.fi-split { display: flex; gap: 28px; align-items: stretch; margin-bottom: 22px; }
+.fi-split-main { flex: 1 1 0; min-width: 0; }
+.fi-grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fi-grid3 img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 1px solid #ebe8e2; cursor: none; }
+.fi-split-embed { flex: 0 0 340px; display: flex; }
+.fi-split-embed iframe { width: 100%; height: 100%; min-height: 420px; border: 1px solid #e5e2dc; border-radius: 8px; background: #fff; }
+@media (max-width: 900px) {
+  .fi-split { flex-direction: column; }
+  .fi-split-embed { flex-basis: auto; }
+  .fi-split-embed iframe { height: 520px; }
+}
+
 /* Carousel: one large image at a time, with arrows + dots */
 .fi-carousel {
   position: relative;
@@ -1434,7 +1447,7 @@ a, button, [onclick], .bento-tile, .poster-cell, .freelance-item {
       </div>
       <div class="bento-label">
         <h2>The Shed</h2>
-        <span class="bento-caption">Loved by 1500+ musicians &middot; 2026</span>
+        <span class="bento-caption">Loved by 5500+ musicians &middot; 2026</span>
       </div>
     </div>
 
@@ -1532,29 +1545,53 @@ a, button, [onclick], .bento-tile, .poster-cell, .freelance-item {
       </div>
     </div>
 
-    <div class="freelance-item" id="aipeiron" onclick="toggleFreelance(this)">
+    <div class="freelance-item" id="wingman" onclick="toggleFreelance(this)">
       <div class="fi-preview fi-preview--icon">
-        <img src="portfolio_media/Aipeiron/Aipeiron.png" alt="Aipeiron">
+        <img src="portfolio_media/Wingman/icon.svg" alt="Wingman Law">
         <div class="fi-hover-label">
-          <span class="fi-hl-name">Aipeiron</span>
-          <span class="fi-hl-type">Dashboard &amp; Website</span>
+          <span class="fi-hl-name">Wingman Law</span>
+          <span class="fi-hl-type">YC F'26</span>
         </div>
       </div>
       <div class="fi-content">
         <button class="fi-close" onclick="closeFreelance(event, this)">&#x2715;</button>
         <span class="cs-label">Case Study</span>
-        <h1>Aipeiron</h1>
+        <h1>Wingman Law</h1>
         <div class="cs-meta-row">
           <div class="cs-meta-cols">
-            <div class="cs-meta-col"><span class="cs-meta-label">Category</span><span class="cs-meta-value">Dashboard &amp; Website</span></div>
+            <div class="cs-meta-col"><span class="cs-meta-label">Category</span><span class="cs-meta-value">Logo &amp; Brand Identity</span></div>
             <div class="cs-meta-col"><span class="cs-meta-label">Role</span><span class="cs-meta-value">Freelance Designer</span></div>
-            <div class="cs-meta-col"><span class="cs-meta-label">Year</span><span class="cs-meta-value">2024</span></div>
+            <div class="cs-meta-col"><span class="cs-meta-label">Year</span><span class="cs-meta-value">2026</span></div>
           </div>
         </div>
-        <p class="fi-d-desc">Aipeiron is an AI accounting platform for small businesses. I designed the accounting dashboard, and created a mockup for the landing page, using prior user research to inform the data visualization and layout decisions in the dashboard.</p>
-        <div class="fi-d-img-row fi-d-img-row--match">
-          <img src="portfolio_media/Aipeiron/dashboard.png" alt="Accounting dashboard" onclick="openImgLightbox(this.src)">
-          <img src="portfolio_media/Aipeiron/landingpage.webp" alt="Landing page" onclick="openImgLightbox(this.src)">
+        <div class="fi-carousel">
+          <div class="fi-carousel-track">
+            <img src="portfolio_media/Wingman/Pictorial_Mark.webp" alt="Pictorial mark" onclick="openImgLightbox(this.src)">
+            <img src="portfolio_media/Wingman/Combination_Mark.webp" alt="Combination mark" onclick="openImgLightbox(this.src)">
+            <img src="portfolio_media/Wingman/Color_Combos.webp" alt="Color combos" onclick="openImgLightbox(this.src)">
+            <img src="portfolio_media/Wingman/Both_Variants.webp" alt="Both variants" onclick="openImgLightbox(this.src)">
+          </div>
+          <button class="fi-carousel-arrow fi-carousel-arrow--prev" onclick="carouselNav(this, -1)">&#8249;</button>
+          <button class="fi-carousel-arrow fi-carousel-arrow--next" onclick="carouselNav(this, 1)">&#8250;</button>
+          <div class="fi-carousel-dots">
+            <button class="fi-carousel-dot active" onclick="carouselGoTo(this, 0)"></button>
+            <button class="fi-carousel-dot" onclick="carouselGoTo(this, 1)"></button>
+            <button class="fi-carousel-dot" onclick="carouselGoTo(this, 2)"></button>
+            <button class="fi-carousel-dot" onclick="carouselGoTo(this, 3)"></button>
+          </div>
+        </div>
+        <div class="fi-split">
+          <div class="fi-split-main">
+            <p class="fi-d-desc">Created a logo that feels both formidable and warm, balancing strength and authority with the brand's message of &ldquo;we're on your side.&rdquo; The identity differentiates the firm from the traditional visual language of personal injury law.</p>
+            <div class="fi-grid3">
+              <img src="portfolio_media/Wingman/brainstorm_sketches.webp" alt="Early sketches" onclick="openImgLightbox(this.src)">
+              <img src="portfolio_media/Wingman/brainstorm_digital.webp" alt="Refined marks" onclick="openImgLightbox(this.src)">
+              <img src="portfolio_media/Wingman/directions.webp" alt="Three directions applied" onclick="openImgLightbox(this.src)">
+            </div>
+          </div>
+          <div class="fi-split-embed">
+            <iframe src="https://www.linkedin.com/embed/feed/update/urn:li:share:7501489753159000065" title="LinkedIn post about Wingman Law" loading="lazy" frameborder="0" allowfullscreen></iframe>
+          </div>
         </div>
       </div>
     </div>
@@ -1659,10 +1696,30 @@ a, button, [onclick], .bento-tile, .poster-cell, .freelance-item {
       </div>
     </div>
 
-    <div class="freelance-item ph">
-      <div class="fi-preview">
-        <span class="ph-name" style="text-align:center;">Want to work together?</span>
-        <a href="#" onclick="copyEmail(event)" class="ph-type" style="text-decoration:none;color:#999;border-bottom:1px solid #555;padding-bottom:1px;">meghai@berkeley.edu</a>
+    <div class="freelance-item" id="aipeiron" onclick="toggleFreelance(this)">
+      <div class="fi-preview fi-preview--icon">
+        <img src="portfolio_media/Aipeiron/Aipeiron.png" alt="Aipeiron">
+        <div class="fi-hover-label">
+          <span class="fi-hl-name">Aipeiron</span>
+          <span class="fi-hl-type">Dashboard &amp; Website</span>
+        </div>
+      </div>
+      <div class="fi-content">
+        <button class="fi-close" onclick="closeFreelance(event, this)">&#x2715;</button>
+        <span class="cs-label">Case Study</span>
+        <h1>Aipeiron</h1>
+        <div class="cs-meta-row">
+          <div class="cs-meta-cols">
+            <div class="cs-meta-col"><span class="cs-meta-label">Category</span><span class="cs-meta-value">Dashboard &amp; Website</span></div>
+            <div class="cs-meta-col"><span class="cs-meta-label">Role</span><span class="cs-meta-value">Freelance Designer</span></div>
+            <div class="cs-meta-col"><span class="cs-meta-label">Year</span><span class="cs-meta-value">2024</span></div>
+          </div>
+        </div>
+        <p class="fi-d-desc">Aipeiron is an AI accounting platform for small businesses. I designed the accounting dashboard, and created a mockup for the landing page, using prior user research to inform the data visualization and layout decisions in the dashboard.</p>
+        <div class="fi-d-img-row fi-d-img-row--match">
+          <img src="portfolio_media/Aipeiron/dashboard.png" alt="Accounting dashboard" onclick="openImgLightbox(this.src)">
+          <img src="portfolio_media/Aipeiron/landingpage.webp" alt="Landing page" onclick="openImgLightbox(this.src)">
+        </div>
       </div>
     </div>
 
@@ -1847,7 +1904,7 @@ a, button, [onclick], .bento-tile, .poster-cell, .freelance-item {
       <video preload="none" data-src="videos/shed_waveform.mp4" autoplay muted loop playsinline controls style="width:340px;flex-shrink:0;border-radius:6px;display:block;"></video>
     </div>
     <p><strong>Speed-relative seeking:</strong> At 0.5× speed, skipping 5 seconds forward feels like 10 real seconds of music, which felt too far. I made skip distance proportional to playback speed, so at half speed you move half as far.</p>
-    <p><strong>Built-in metronome with BPM sync:</strong> Once I saw the app-switching happening, the fix was obvious. Tap or detect the tempo, and the metronome syncs to it. When you slow the playback down, the metronome slows with it. You can practice a phrase at full speed, drop it to half, and practice again without ever reentering the tempo.</p>
+    <p><strong>Built-in metronome with BPM sync:</strong> Once I saw the app-switching happening, the fix was obvious. Tap the tempo, and the metronome syncs to it. When you slow the playback down, the metronome slows with it. You can practice a phrase at full speed, drop it to half, and practice again without ever reentering the tempo.</p>
     <p><strong>Keyboard shortcuts:</strong> Think-aloud sessions made clear I needed more than YouTube's defaults. I added up/down arrows for speed and a key to drop a marker mid-phrase without breaking flow.</p>
     <p><strong>A-to-B looping:</strong> Set two points in the audio and loop between them indefinitely while you work out a phrase.</p>
 
@@ -1872,13 +1929,14 @@ a, button, [onclick], .bento-tile, .poster-cell, .freelance-item {
     </div>
 
     <span class="cs-section-header">Impact</span>
-    <p>1500+ musicians have used The Shed so far. A few responses since launch:</p>
+    <p>5500+ musicians have used The Shed so far. A few responses since launch:</p>
     <p style="padding-left:17.5px;border-left:2px solid var(--border);font-style:italic;color:#555;">"The looping feature is probably the most visually interactive system I've dealt with. I finished my Sonny Stitt 16th note line really fast — I'll use this for every 16th note Bird line."</p>
     <p style="padding-left:17.5px;border-left:2px solid var(--border);font-style:italic;color:#555;">"I am an instructor at North Star Jazz Workshop in Minneapolis and I have shared The Shed with our ~200 jazz students. What an incredible resource for them. Thank you for creating this incredible tool!"</p>
-    <p style="padding-left:17.5px;border-left:2px solid var(--border);font-style:italic;color:#555;">"Just started to learn jazz and this has gotten me really excited to do it!"</p>
+    <p style="padding-left:17.5px;border-left:2px solid var(--border);font-style:italic;color:#555;">"I've been putting a ton of my favorite songs and I've been practicing more than I have ever."</p>
+    <p style="padding-left:17.5px;border-left:2px solid var(--border);font-style:italic;color:#555;">"yo im a highschool saxophonist from arizona and this is saving me i was using soundslice before that this is wayy better. it is so useful to have the loop in the background while i work so i internalize the music"</p>
     <p style="padding-left:17.5px;border-left:2px solid var(--border);font-style:italic;color:#555;">"I'm gonna practice with this everyday so I can get into my dream music school THANK YOU!!"</p>
+    <p style="padding-left:17.5px;border-left:2px solid var(--border);font-style:italic;color:#555;">"thank you for taking the time to make a cute, beginner friendly, intuitive, and powerful transcription website!"</p>
     <p style="padding-left:17.5px;border-left:2px solid var(--border);font-style:italic;color:#555;">"Thank you for your work to aid students and professionals, tools such as this are so important for quality of life"</p>
-    <p style="padding-left:17.5px;border-left:2px solid var(--border);font-style:italic;color:#555;">"This is beautiful. You created something meaningful to the jazz community"</p>
 
     <a href="https://www.meghai.com/theshed" target="_blank" class="view-link" style="margin-top:35px;font-size:15.5px;">Try it out yourself</a>
 
@@ -2256,7 +2314,7 @@ function openFromHash(hash) {
   else if (hash === '#empowerhealth') openEmpowerCaseStudy();
   else if (hash === '#pathrise') openPathriseCaseStudy();
   else {
-    var freelanceIds = ['flint', 'aipeiron', 'mediboard', 'mirage', 'knockknock'];
+    var freelanceIds = ['flint', 'wingman', 'mediboard', 'mirage', 'knockknock', 'aipeiron'];
     if (freelanceIds.indexOf(hash.slice(1)) !== -1) {
       var item = document.getElementById(hash.slice(1));
       if (item) {
