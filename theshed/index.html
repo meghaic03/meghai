@@ -14,6 +14,10 @@
     gtag('config', 'G-W48TX27F7M');
   </script>
   <base href="/theshed/">
+  <script>
+    // Dark mode is opt-in via the toggle only; ignore the OS colour scheme.
+    if (localStorage.getItem('shed_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Aladin&family=Josefin+Sans:wght@300;400;500&display=swap" rel="stylesheet">
@@ -30,6 +34,60 @@
       --col-b:   #e03e3e;
       --loop-bg: rgba(35,131,226,.07);
       --green:   #2f9e44;
+      --on-text: #fff;             /* text on dark (--text) buttons */
+      --card:    #fff;             /* popovers, dialogs, text areas */
+      --btn-hover: #555;
+      --focus-bg:  #f8f5f2;
+      --focus-border: #b8b0a6;
+      --fine:    #6f6964;
+      --wave:    #b8b0a6;
+      --rule-1:  rgba(120,100,80,.06);
+      --rule-2:  rgba(100,80,60,.04);
+      color-scheme: light;
+    }
+    /* Dark mode: only via the header toggle, never from the OS setting. */
+    html[data-theme="dark"] {
+      --bg:      #23201c;
+      --surface: #2f2b27;
+      --border:  #45403a;
+      --text:    #eee8e1;
+      --muted:   #9e978f;
+      --loop-bg: rgba(120,180,255,.14);
+      --green:   #7ee08f;
+      --on-text: #23201c;
+      --card:    #2f2b27;
+      --btn-hover: #cfc8c0;
+      --focus-bg:  #2f2b27;
+      --focus-border: #615a52;
+      --fine:    #bdb6ae;
+      --wave:    #59534c;
+      --rule-1:  transparent;  /* no ruled lines in dark mode */
+      --rule-2:  transparent;
+      color-scheme: dark;
+    }
+    html[data-theme="dark"] #whats-new { background: #4a3214; color: #ffc46b; }
+    html[data-theme="dark"] #whats-new:hover { background: #5c3e18; }
+    html[data-theme="dark"] #skipInput { background: #2f4a66; }
+    html[data-theme="dark"] #skipInput:hover { background: #36557a; }
+    html[data-theme="dark"] #skipInput:focus { background: var(--card); }
+    /* Cats are black line art: flip them to light lines on the dark page. */
+    html[data-theme="dark"] #header-cat,
+    html[data-theme="dark"] #cat-border img,
+    html[data-theme="dark"] #mobile-message img { filter: invert(.9); }
+    #themeToggle {
+      background: none; border: 1px solid var(--border); color: var(--text);
+      width: 28px; height: 28px; padding: 0; border-radius: 50%;
+      font-size: .85rem; line-height: 1; margin-left: 6px; vertical-align: middle;
+    }
+    #themeToggle:hover { background: var(--surface); }
+    /* Yellow glow on the moon until the toggle has been used once. */
+    #themeToggle.glow {
+      color: #e0a800; border-color: #f5c84a;
+      animation: moon-glow 1.8s ease-in-out infinite;
+    }
+    @keyframes moon-glow {
+      0%, 100% { box-shadow: 0 0 4px 1px rgba(255,200,40,.45); }
+      50%      { box-shadow: 0 0 12px 4px rgba(255,200,40,.8); }
     }
 
     html, body {
@@ -39,15 +97,15 @@
           180deg,
           transparent,
           transparent 28px,
-          rgba(120,100,80,.06) 28px,
-          rgba(120,100,80,.06) 29px
+          var(--rule-1) 28px,
+          var(--rule-1) 29px
         ),
         repeating-linear-gradient(
           180deg,
           transparent,
           transparent 72px,
-          rgba(100,80,60,.04) 72px,
-          rgba(100,80,60,.04) 74px
+          var(--rule-2) 72px,
+          var(--rule-2) 74px
         );
       color: var(--text);
       font-family: 'Josefin Sans', sans-serif;
@@ -327,7 +385,7 @@
       font-family: inherit;
       outline: none;
     }
-    input[type="text"]:focus { border-color: #b8b0a6; background: #f8f5f2; }
+    input[type="text"]:focus { border-color: var(--focus-border); background: var(--focus-bg); }
     input[type="text"]::placeholder { color: var(--muted); }
 
     /* ── Buttons ──────────────────────────────────── */
@@ -337,8 +395,8 @@
       font-family: inherit; transition: background .1s;
     }
 
-    .btn-dark { background: var(--text); color: #fff; }
-    .btn-dark:hover { background: #555; }
+    .btn-dark { background: var(--text); color: var(--on-text); }
+    .btn-dark:hover { background: var(--btn-hover); }
 
     .btn-ghost {
       background: transparent; color: var(--muted);
@@ -384,11 +442,11 @@
 
     #playBtn {
       width: 30px; height: 30px; border-radius: 50%;
-      background: var(--text); color: #fff;
+      background: var(--text); color: var(--on-text);
       font-size: .8rem; padding: 0; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
     }
-    #playBtn:hover { background: #555; }
+    #playBtn:hover { background: var(--btn-hover); }
 
     .time {
       font-family: 'SF Mono', 'Fira Code', monospace;
@@ -466,7 +524,7 @@
       font-size: .72rem; font-family: 'SF Mono', 'Fira Code', monospace;
       text-align: center; outline: none;
     }
-    .loop-time-input:focus { border-color: #b8b0a6; background: #f8f5f2; }
+    .loop-time-input:focus { border-color: var(--focus-border); background: var(--focus-bg); }
     .loop-time-input::placeholder { color: var(--muted); }
 
 
@@ -512,7 +570,7 @@
       -webkit-appearance: none;
       width: 14px; height: 14px; border-radius: 50%;
       background: var(--text); cursor: pointer;
-      border: 2px solid #fff;
+      border: 2px solid var(--bg);
       box-shadow: 0 0 0 1.5px var(--border);
     }
 
@@ -560,7 +618,7 @@
       border: 1px solid var(--border);
     }
     #tapBtn:hover, #metroTapBtn:hover { background: var(--border); }
-    #tapBtn.flash, #metroTapBtn.flash { background: var(--text); color: #fff; border-color: var(--text); }
+    #tapBtn.flash, #metroTapBtn.flash { background: var(--text); color: var(--on-text); border-color: var(--text); }
 
     /* ── Keyboard shortcuts ───────────────────────── */
     .shortcuts-grid {
@@ -584,7 +642,7 @@
       background: #dcebfa; border-color: var(--col-a); cursor: pointer;
     }
     #skipInput:hover { background: #cde2f7; }
-    #skipInput:focus { background: #fff; outline: none; cursor: text; }
+    #skipInput:focus { background: var(--card); outline: none; cursor: text; }
 
     /* ── Mobile ──────────────────────────────────── */
     @media (max-width: 680px) {
@@ -623,7 +681,7 @@
       border-radius: 4px; width: 24px; text-align: center;
     }
     .metro-sig:hover { background: var(--border); color: var(--text); }
-    .metro-sig.active { background: var(--text); color: #fff; border-color: var(--text); }
+    .metro-sig.active { background: var(--text); color: var(--on-text); border-color: var(--text); }
 
     .metro-dots {
       display: flex; gap: 8px; margin: 4px 0 5px; flex-wrap: wrap;
@@ -644,15 +702,15 @@
     }
     #metroToggle:hover { background: var(--surface); }
     #metroToggle.active {
-      background: #ebfbee; color: var(--green);
-      border-color: #b2f2bb;
+      background: color-mix(in srgb, var(--green) 12%, transparent); color: var(--green);
+      border-color: color-mix(in srgb, var(--green) 40%, transparent);
     }
 
     /* ── Toast ────────────────────────────────────── */
     #toast {
       position: fixed; bottom: 24px; left: 50%;
       transform: translateX(-50%);
-      background: var(--text); color: #fff;
+      background: var(--text); color: var(--on-text);
       padding: 6px 14px; border-radius: 6px;
       font-size: .73rem; pointer-events: none;
       opacity: 0; transition: opacity .15s;
@@ -674,7 +732,7 @@
       transition: background .1s, color .1s; letter-spacing: .03em;
     }
     .view-tab + .view-tab { border-left: 1px solid var(--border); }
-    .view-tab.active { background: var(--text); color: #fff; }
+    .view-tab.active { background: var(--text); color: var(--on-text); }
     .view-tab:hover:not(.active) { background: var(--border); color: var(--text); }
 
     /* ── Waveform shell ──────────────────────────── */
@@ -791,7 +849,7 @@
     .notice-card .notice-sign { font-family: 'Aladin', cursive; font-size: .9rem; line-height: 1.2; margin-top: -10px; }
     #notice-message {
       display: block; width: 100%; resize: vertical;
-      background: #fff; color: var(--text);
+      background: var(--card); color: var(--text);
       border: 1px solid var(--border); border-radius: 6px;
       padding: 8px 10px;
       font-family: inherit; font-size: .85rem; line-height: 1.5;
@@ -801,15 +859,15 @@
       display: flex; align-items: center; justify-content: flex-end;
       gap: 12px; margin-top: 8px;
     }
-    .notice-fine { display: block; margin-top: 2px; line-height: 1.2; font-size: .65rem; color: #6f6964; }
+    .notice-fine { display: block; margin-top: 2px; line-height: 1.2; font-size: .65rem; color: var(--fine); }
     #notice-status { font-size: .78rem; color: var(--muted); }
     .notice-cta {
-      background: var(--text); color: #fff;
+      background: var(--text); color: var(--on-text);
       border: none; cursor: pointer;
       padding: 8px 16px; border-radius: 6px;
       font-family: inherit; font-size: .82rem;
     }
-    .notice-cta:hover { background: #555; }
+    .notice-cta:hover { background: var(--btn-hover); }
     .notice-cta:disabled { opacity: .5; cursor: default; }
     .notice-close {
       position: absolute; top: 10px; right: 12px;
@@ -835,14 +893,14 @@
     #notice-bubble {
       display: none;
       position: fixed; right: 80px; bottom: 60px; z-index: 999;
-      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
       box-shadow: 0 4px 14px rgba(30,26,22,.14);
       animation: bubble-in .3s ease-out;
     }
     #notice-bubble.show { display: block; }
     #notice-bubble::after {
       content: ''; position: absolute; right: -7px; bottom: 16px;
-      width: 12px; height: 12px; background: #fff;
+      width: 12px; height: 12px; background: var(--card);
       border-top: 1px solid var(--border); border-right: 1px solid var(--border);
       transform: rotate(45deg);
     }
@@ -862,12 +920,13 @@
     #account-tip {
       visibility: hidden; opacity: 0; transition: opacity .15s ease;
       position: absolute; top: calc(100% + 8px); right: 0; width: 240px;
-      background: var(--text); color: #fff; text-align: left;
+      background: var(--text); color: var(--on-text); text-align: left;
       padding: 10px 12px; border-radius: 8px; line-height: 1.5; font-size: .78rem;
       pointer-events: none;
     }
     #account-out:hover #account-tip, #account-out:focus-within #account-tip { visibility: visible; opacity: 1; }
     #account-out { position: relative; }
+    #account-out, #account-in { display: inline-block; }
     #account-out[hidden], #account-in[hidden] { display: none; }
     #account-in { color: var(--muted); }
 
@@ -896,7 +955,7 @@
     }
     .whats-new-preview:hover::after { transform: translate(-50%, -50%) scale(1.08); }
     #whats-new-dialog .btn-dark { display: block; width: 100%; margin-top: 16px; padding: 10px 13px; border-radius: 6px; font-size: .85rem; font-weight: 500; text-align: center; text-decoration: none; box-sizing: border-box; }
-    .whats-new-ask { font-size: .75rem; color: #6f6964; text-align: center; margin-top: 10px; }
+    .whats-new-ask { font-size: .75rem; color: var(--fine); text-align: center; margin-top: 10px; }
     #account-dialog::backdrop { background: rgba(30,26,22,.35); }
     .account-tabs { display: flex; gap: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
     .account-tabs button {
@@ -908,15 +967,15 @@
     #account-form label { display: block; font-size: .78rem; margin-bottom: 12px; }
     #account-form input {
       display: block; width: 100%; margin-top: 4px; padding: 8px 10px;
-      background: #fff; color: var(--text);
+      background: var(--card); color: var(--text);
       border: 1px solid var(--border); border-radius: 6px;
       font-family: inherit; font-size: .88rem;
     }
     #account-form input:focus { outline: none; border-color: var(--text); }
-    #account-hint { font-size: .75rem; color: #6f6964; line-height: 1.5; margin-bottom: 12px; }
+    #account-hint { font-size: .75rem; color: var(--fine); line-height: 1.5; margin-bottom: 12px; }
     #account-status { font-size: .78rem; color: #b42323; line-height: 1.6; min-height: 1.6em; margin-bottom: 12px; }
     #account-submit { width: 100%; }
-    #account-forgot { display: block; margin: 10px auto 0; color: #6f6964; }
+    #account-forgot { display: block; margin: 10px auto 0; color: var(--fine); }
     #account-tabs[hidden], #account-forgot[hidden], #account-email-row[hidden], #account-password-row[hidden], #account-submit[hidden] { display: none !important; }
     #account-status.ok { color: #23763a; }
     #account-name { display: inline-block; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
@@ -949,6 +1008,7 @@
       <a id="whats-new" href="https://www.instagram.com/reel/Dgge-oGNhas/" target="_blank" rel="noopener">NEW FEATURES!</a></p>
   </div>
   <div id="account">
+    <button id="themeToggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
     <div id="account-out">
       <button class="account-link" id="account-open" aria-describedby="account-tip">sign up/log in</button>
       <div id="account-tip" role="tooltip">Save your videos and markers for easy access across different devices, or if you clear your cache.</div>
@@ -1331,6 +1391,35 @@ function deleteAudioFromDB(id) {
   });
 }
 
+/* ── Theme (dark mode is toggle-only) ───────────── */
+function cssVar(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+function updateThemeToggle() {
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  var btn = document.getElementById('themeToggle');
+  if (btn) {
+    btn.textContent = dark ? '\u2600\uFE0E' : '\u263E\uFE0E';
+    btn.title = btn.ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.classList.toggle('glow', !localStorage.getItem('shed_theme'));
+  }
+}
+function toggleTheme() {
+  var dark = document.documentElement.getAttribute('data-theme') !== 'dark';
+  if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  localStorage.setItem('shed_theme', dark ? 'dark' : 'light');
+  updateThemeToggle();
+  if (ws) {
+    try {
+      ws.setWaveColor(cssVar('--wave'));
+      ws.setProgressColor(cssVar('--text'));
+      ws.setCursorColor(cssVar('--text'));
+    } catch (_) {}
+  }
+}
+document.addEventListener('DOMContentLoaded', updateThemeToggle);
+
 /* ── Audio file: drop / input handlers ─────────── */
 function handleAudioFile(file) {
   if (!file || !file.type.startsWith('audio/')) { toast('Please select an audio file'); return; }
@@ -1421,9 +1510,9 @@ function loadAudio(blobUrl, id, name) {
 
   ws = WaveSurfer.create({
     container:     '#waveform-el',
-    waveColor:     '#b8b0a6',
-    progressColor: '#1e1a16',
-    cursorColor:   '#1e1a16',
+    waveColor:     cssVar('--wave'),
+    progressColor: cssVar('--text'),
+    cursorColor:   cssVar('--text'),
     cursorWidth:   2,
     barWidth: 2, barGap: 1, barRadius: 2,
     height:        Math.round(250 * pageZoom()),
