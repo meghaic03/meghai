@@ -41,8 +41,7 @@
       --focus-border: #b8b0a6;
       --fine:    #6f6964;
       --wave:    #b8b0a6;
-      --rule-1:  rgba(120,100,80,.06);
-      --rule-2:  rgba(100,80,60,.04);
+      --wood:    url(wood-light.svg);  /* faint ruled lines with a few wood knots */
       color-scheme: light;
     }
     /* Dark mode: only via the header toggle, never from the OS setting. */
@@ -61,8 +60,7 @@
       --focus-border: #615a52;
       --fine:    #bdb6ae;
       --wave:    #59534c;
-      --rule-1:  transparent;  /* no ruled lines in dark mode */
-      --rule-2:  transparent;
+      --wood:    url(wood-dark.svg);
       color-scheme: dark;
     }
     html[data-theme="dark"] #whats-new { background: #4a3214; color: #ffc46b; }
@@ -92,21 +90,8 @@
 
     html, body {
       background-color: var(--bg);
-      background-image:
-        repeating-linear-gradient(
-          180deg,
-          transparent,
-          transparent 28px,
-          var(--rule-1) 28px,
-          var(--rule-1) 29px
-        ),
-        repeating-linear-gradient(
-          180deg,
-          transparent,
-          transparent 72px,
-          var(--rule-2) 72px,
-          var(--rule-2) 74px
-        );
+      background-image: var(--wood);
+      background-size: 1600px 2146px;
       color: var(--text);
       font-family: 'Josefin Sans', sans-serif;
       font-size: 14px;
@@ -839,14 +824,14 @@
     .notice-card h2 {
       font-family: 'Aladin', cursive;
       font-size: 1.8rem; font-weight: 400;
-      margin-bottom: 10px;
+      margin-bottom: 5px;
     }
     .notice-card p { font-size: .9rem; margin-bottom: 10px; }
     .notice-body { display: flex; gap: 22px; align-items: center; }
     .notice-avatar { flex-shrink: 0; width: 120px; text-align: center; }
     .notice-avatar img { width: 100%; height: auto; display: block; }
     .notice-text { flex: 1; min-width: 0; }
-    .notice-card .notice-sign { font-family: 'Aladin', cursive; font-size: .9rem; line-height: 1.2; margin-top: -10px; }
+    .notice-card .notice-sign { font-family: 'Aladin', cursive; font-size: .9rem; line-height: 1.2; margin-top: -10px; margin-bottom: 16px; }
     #notice-message {
       display: block; width: 100%; resize: vertical;
       background: var(--card); color: var(--text);
