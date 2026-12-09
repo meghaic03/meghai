@@ -1075,7 +1075,7 @@
     <div id="waveform-el"><div id="ws-playhead-tri"></div></div>
     <div id="waveform-zoom-row" class="waveform-zoom-row" style="visibility:hidden">
       <span style="font-size:.65rem;color:var(--muted);flex-shrink:0">Zoom</span>
-      <input type="range" id="zoomSlider" min="10" max="500" step="5" value="50"
+      <input type="range" id="zoomSlider" min="0" max="1000" step="1" value="500"
              style="flex:1;height:3px" oninput="onZoomSlider(this.value)" />
       <button class="btn-ghost" style="font-size:.65rem;padding:3px 8px"
               onclick="pickAudioFile()">Change file</button>
@@ -1537,6 +1537,7 @@ function loadAudio(blobUrl, id, name) {
     wsAudio.playbackRate = currentSpeed;
     var d = ws.getDuration();
     lastDuration = d;
+    ws.zoom(setupZoomForSong(d));
     loopA = 0; loopB = d;
     document.getElementById('ptA').value = fmt(0);
     document.getElementById('ptB').value = fmt(d);
@@ -1593,8 +1594,26 @@ function syncRegion() {
 // Page scale set by CSS (body zoom); the waveform drawing is unscaled.
 function pageZoom() { return parseFloat(getComputedStyle(document.body).zoom) || 1; }
 
+/* Zoom slider is logarithmic, from "whole song fits" (left end) up to ZOOM_MAX px/sec.
+   zoomMin is recalculated for each song. Fully zoomed out shows at most ZOOM_OUT_LIMIT
+   seconds, so songs over 30 minutes show 30 minutes at a time and scroll for the rest. */
+var ZOOM_MAX = 500, ZOOM_DEFAULT = 50, ZOOM_OUT_LIMIT = 30 * 60, zoomMin = 10;
+function sliderToPx(v) { return zoomMin * Math.pow(ZOOM_MAX / zoomMin, v / 1000); }
+function pxToSlider(px) {
+  return Math.round(1000 * Math.log(px / zoomMin) / Math.log(ZOOM_MAX / zoomMin));
+}
+function setupZoomForSong(duration) {
+  var width = document.getElementById('waveform-el').clientWidth * pageZoom(); // waveform's own pixels
+  var span = Math.min(duration, ZOOM_OUT_LIMIT);
+  var fit = span > 0 ? (width / span) * 0.98 : 10;
+  zoomMin = Math.min(10, fit);  // short songs keep the old 10 px/s floor
+  var slider = document.getElementById('zoomSlider');
+  var start = Math.max(zoomMin, Math.min(ZOOM_MAX, ZOOM_DEFAULT));
+  slider.value = pxToSlider(start);
+  return start;
+}
 function onZoomSlider(val) {
-  if (ws) ws.zoom(parseInt(val));
+  if (ws) ws.zoom(sliderToPx(parseInt(val)));
 }
 
 function updateWsPlayhead() {
@@ -2451,11 +2470,11 @@ loadPlaylist();
     if (!e.ctrlKey) return;
     e.preventDefault();
     var slider  = document.getElementById('zoomSlider');
-    var current = parseInt(slider.value) || 50;
+    var current = sliderToPx(parseInt(slider.value));
     var factor  = e.deltaY < 0 ? 1.3 : (1 / 1.3);
-    var newVal  = Math.max(10, Math.min(500, Math.round(current * factor / 5) * 5));
-    slider.value = newVal;
-    ws.zoom(newVal);
+    var newPx   = Math.max(zoomMin, Math.min(ZOOM_MAX, current * factor));
+    slider.value = pxToSlider(newPx);
+    ws.zoom(newPx);
   }, { passive: false });
 })();
 
