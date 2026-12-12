@@ -5,7 +5,6 @@
 .assetsignore
 .wrangler
 wrangler.jsonc
-vercel.json
 CNAME
 .DS_Store
 **/.DS_Store
