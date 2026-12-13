@@ -281,6 +281,7 @@
 
     /* shortcut hints next to a sidebar heading */
     .side-keys { text-transform: none; letter-spacing: 0; font-size: .64rem; white-space: nowrap; }
+    .btn-kbd { font-size: .62rem; padding: 0 4px; min-width: 0; border-radius: 4px; margin-left: 2px; color: inherit; background: transparent; }
     .side-keys kbd { font-size: .6rem; padding: 0 4px; min-width: 0; border-radius: 4px; color: var(--muted); }
 
     /* ── Playlist / History ───────────────────────── */
@@ -1190,7 +1191,7 @@
     <button id="metroTapBtn" onclick="metroTap()"
             style="flex:1;background:var(--surface);border:1px solid var(--border);
                    color:var(--text);font-size:.72rem;padding:4px 6px;border-radius:6px;
-                   font-family:inherit">Tap</button>
+                   font-family:inherit">Tap or press <kbd class="btn-kbd">T</kbd></button>
   </div>
   <div class="metro-sig-row" id="metroSigRow"></div>
   <div class="metro-dots" id="metroDots"></div>
@@ -1270,7 +1271,7 @@
     <span class="bpm-row-label">Base BPM</span>
     <input type="number" id="bpmInput" placeholder="120" min="20" max="400"
            oninput="onBPMInput(this.value)" />
-    <button id="tapBtn" onclick="tap()">Tap Tempo</button>
+    <button id="tapBtn" onclick="tap()" title="Also sets the metronome">Tap Tempo or press <kbd class="btn-kbd">T</kbd></button>
     <button class="btn-ghost" onclick="applySpeed(1)">Reset speed</button>
   </div>
 
@@ -2224,7 +2225,7 @@ document.addEventListener('keydown', function (e) {
     case 'ArrowRight': e.preventDefault(); skipBy(skipSec * currentSpeed); break;
     case 'ArrowUp':    e.preventDefault(); applySpeed(Math.round((currentSpeed + 0.05) * 100) / 100); break;
     case 'ArrowDown':  e.preventDefault(); applySpeed(Math.round((currentSpeed - 0.05) * 100) / 100); break;
-    case 't': case 'T': tap(); break;
+    case 't': case 'T': tap(); metroTap(); break;   // song tempo and metronome together
     case 'm': case 'M': addMarker(); break;
     case 'l': case 'L': saveLoop(); break;
     case 'a': case 'A': setLoopHere('a'); break;
