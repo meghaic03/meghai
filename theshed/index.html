@@ -2187,7 +2187,9 @@ function tap() {
   if (tapTimes.length >= 2) {
     var sum = 0;
     for (var i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
-    baseBPM = Math.round(60000 / (sum / (tapTimes.length - 1)));
+    // Taps follow what you hear, which is already at the playback speed; the base is the song at 1×.
+    var heard = 60000 / (sum / (tapTimes.length - 1));
+    baseBPM = Math.round(heard / currentSpeed);
     document.getElementById('bpmInput').value = baseBPM;
     refreshBPM();
   }
@@ -2225,7 +2227,7 @@ document.addEventListener('keydown', function (e) {
     case 'ArrowRight': e.preventDefault(); skipBy(skipSec * currentSpeed); break;
     case 'ArrowUp':    e.preventDefault(); applySpeed(Math.round((currentSpeed + 0.05) * 100) / 100); break;
     case 'ArrowDown':  e.preventDefault(); applySpeed(Math.round((currentSpeed - 0.05) * 100) / 100); break;
-    case 't': case 'T': tap(); metroTap(); break;   // song tempo and metronome together
+    case 't': case 'T': tap(); flashMetroTap(); break;   // the metronome follows the current BPM
     case 'm': case 'M': addMarker(); break;
     case 'l': case 'L': saveLoop(); break;
     case 'a': case 'A': setLoopHere('a'); break;
@@ -2961,6 +2963,13 @@ function onMetroBPMInput(val) {
 }
 
 var metroTapTimes = [];
+
+function flashMetroTap() {
+  var btn = document.getElementById('metroTapBtn');
+  btn.classList.add('flash');
+  if (metroTapTimer) clearTimeout(metroTapTimer);
+  metroTapTimer = setTimeout(function () { btn.classList.remove('flash'); }, 150);
+}
 
 function metroTap() {
   var now = performance.now();
