@@ -380,13 +380,13 @@
       padding: 1px 8px; font-size: .68rem; text-decoration: none; vertical-align: 1px;
     }
     #whats-new:hover { background: #ffd690; }
-    /* mango glow until clicked */
-    #whats-new.is-new { animation: mango-glow 1.8s ease-in-out infinite; }
+    /* mango glow on a new feature until it's first clicked (currently the Share link button) */
+    .vlink-btn.is-new { animation: mango-glow 1.8s ease-in-out infinite; }
     @keyframes mango-glow {
       0%, 100% { box-shadow: 0 0 3px rgba(255,160,40,.35); }
       50%      { box-shadow: 0 0 8px rgba(255,160,40,.9), 0 0 18px rgba(255,180,60,.6); }
     }
-    @media (prefers-reduced-motion: reduce) { #whats-new.is-new { animation: none; box-shadow: 0 0 8px rgba(255,160,40,.8); } }
+    @media (prefers-reduced-motion: reduce) { .vlink-btn.is-new { animation: none; box-shadow: 0 0 8px rgba(255,160,40,.8); } }
     .coffee-link {
       display: block; width: fit-content;
       margin: 20px 0 24px;
@@ -1097,7 +1097,7 @@
   <div class="header-text">
     <h1>The Shed</h1>
     <p>Loop · Slow Down · Transcribe
-      <!-- To announce a new video: change this link and new-features.jpg; the dot comes back for everyone. -->
+      <!-- To announce a new video: change this link, new-features.jpg, and the "As of" date in #whats-new-dialog. -->
       <a id="whats-new" href="https://www.instagram.com/reel/Dgge-oGNhas/" target="_blank" rel="noopener">NEW FEATURES!</a></p>
   </div>
   <div id="account">
@@ -2657,18 +2657,15 @@ function renderLoops() {
   markActiveLoop();
 }
 
-// "new features!" has a dot until clicked (per video), and opens a preview that links to Instagram.
+// "new features!" opens a preview that links to Instagram.
 window.addEventListener('DOMContentLoaded', function() {
-  var a = document.getElementById('whats-new'), key = 'shed_seen_' + a.href;
+  var a = document.getElementById('whats-new');
   var dlg = document.getElementById('whats-new-dialog');
-  try { a.classList.toggle('is-new', localStorage.getItem(key) !== '1'); } catch (e) {}
   dlg.querySelectorAll('.whats-new-go').forEach(function(go) {
     go.href = a.href;
     go.addEventListener('click', function() { dlg.close(); });
   });
   a.addEventListener('click', function(e) {
-    a.classList.remove('is-new');
-    try { localStorage.setItem(key, '1'); } catch (e) {}
     if (!dlg.showModal) return; // very old browser: just open Instagram
     e.preventDefault();
     dlg.showModal();
@@ -2930,7 +2927,19 @@ function updateShareBtn() {
   if (btn) btn.hidden = !(playerMode === 'video' && isYouTubeId(currentVideoId));
 }
 
+// Share link glows until it's been hovered (showing its tooltip) or clicked once on this device.
+function markShareSeen() {
+  document.getElementById('vlinkBtn').classList.remove('is-new');
+  try { localStorage.setItem('shed_seen_share', '1'); } catch (e) {}
+}
+(function() {
+  var btn = document.getElementById('vlinkBtn');
+  try { if (localStorage.getItem('shed_seen_share') !== '1') btn.classList.add('is-new'); } catch (e) {}
+  btn.addEventListener('pointerenter', markShareSeen);   // mouse hover, or a tap on touch screens
+})();
+
 function copyShareLink() {
+  markShareSeen();
   if (!isYouTubeId(currentVideoId)) return;
   var url = location.origin + '/theshed/?v=' + currentVideoId;
   if (markers.length) url += '&m=' + markers.map(function(m) {
@@ -3400,7 +3409,7 @@ function stopMetro() {
 <!-- Accounts: optional login that syncs YouTube history and markers -->
 <dialog id="whats-new-dialog" aria-labelledby="whats-new-title">
   <button class="notice-close" type="button" id="whats-new-close" aria-label="Close">×</button>
-  <p id="whats-new-title">I've added some new features!<span>Take a look:</span></p>
+  <p id="whats-new-title">I've added some new features!<span>As of Dec 3rd. Take a look:</span></p>
   <a class="whats-new-preview whats-new-go" target="_blank" rel="noopener" aria-label="Watch on Instagram">
     <img src="new-features.jpg" alt="Video: The Shed new features" loading="lazy" />
   </a>
