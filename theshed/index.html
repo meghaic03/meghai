@@ -760,14 +760,14 @@
 
     /* ── View toggle tabs ────────────────────────── */
     .tab-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
-    .share-btn {
+    .vlink-btn {
       background: transparent; color: var(--muted); border: 1px solid var(--border);
       font-size: .72rem; padding: 4px 11px; font-weight: 500;
     }
-    .share-btn:hover { background: var(--surface); color: var(--text); }
-    .share-btn[hidden] { display: none; }
-    .share-wrap { position: relative; }
-    .share-tip {
+    .vlink-btn:hover { background: var(--surface); color: var(--text); }
+    .vlink-btn[hidden] { display: none; }
+    .vlink-wrap { position: relative; }
+    .vlink-tip {
       visibility: hidden; opacity: 0; transition: opacity .15s ease;
       position: absolute; top: calc(100% + 8px); right: 0; width: max-content; z-index: 40;
       white-space: nowrap;
@@ -775,26 +775,26 @@
       padding: 10px 12px; border-radius: 8px; line-height: 1.5; font-size: .78rem;
       pointer-events: none;
     }
-    .share-btn:not([hidden]):hover + .share-tip,
-    .share-btn:not([hidden]):focus-visible + .share-tip { visibility: visible; opacity: 1; }
+    .vlink-btn:not([hidden]):hover + .vlink-tip,
+    .vlink-btn:not([hidden]):focus-visible + .vlink-tip { visibility: visible; opacity: 1; }
 
     /* "Shared with you" bar after opening a share link */
-    .share-banner {
+    .vlink-banner {
       display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
       background: var(--loop-bg); border: 1px solid color-mix(in srgb, var(--col-a) 35%, transparent);
       border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;
       font-size: .8rem; color: var(--text);
     }
-    .share-banner[hidden] { display: none; }
-    .share-banner span { flex: 1; min-width: 180px; }
-    .share-banner button { font-size: .74rem; padding: 5px 12px; }
-    .share-add { background: var(--text); color: var(--on-text); }
-    .share-add:hover { background: var(--btn-hover); }
-    .share-dismiss { background: transparent; color: var(--muted); }
-    .share-dismiss:hover { color: var(--text); }
+    .vlink-banner[hidden] { display: none; }
+    .vlink-banner span { flex: 1; min-width: 180px; }
+    .vlink-banner button { font-size: .74rem; padding: 5px 12px; }
+    .vlink-add { background: var(--text); color: var(--on-text); }
+    .vlink-add:hover { background: var(--btn-hover); }
+    .vlink-dismiss { background: transparent; color: var(--muted); }
+    .vlink-dismiss:hover { color: var(--text); }
 
     /* markers/loops from a share link that haven't been added yet */
-    .marker-item.shared .marker-time { border-style: dashed; }
+    .marker-item.from-link .marker-time { border-style: dashed; }
 
     .view-tabs {
       display: flex;
@@ -1105,10 +1105,10 @@
 <div class="main">
 
 <!-- Opened from a share link -->
-<div class="share-banner" id="shareBanner" hidden>
-  <span id="shareBannerText"></span>
-  <button class="share-add" onclick="acceptShare()">Add to mine</button>
-  <button class="share-dismiss" onclick="dismissShare()">Dismiss</button>
+<div class="vlink-banner" id="vlinkBanner" hidden>
+  <span id="vlinkBannerText"></span>
+  <button class="vlink-add" onclick="acceptShare()">Add to mine</button>
+  <button class="vlink-dismiss" onclick="dismissShare()">Dismiss</button>
 </div>
 
 <!-- View toggle -->
@@ -1117,9 +1117,9 @@
     <button id="tabVideo" class="view-tab active" onclick="setMode('video')">▶ YouTube</button>
     <button id="tabWave"  class="view-tab"        onclick="setMode('waveform')">♪ Audio File</button>
   </div>
-  <span class="share-wrap">
-    <button class="share-btn" id="shareBtn" onclick="copyShareLink()" hidden aria-describedby="share-tip">🔗 Share link</button>
-    <span class="share-tip" id="share-tip" role="tooltip">Share this video with<br>your markers and loops</span>
+  <span class="vlink-wrap">
+    <button class="vlink-btn" id="vlinkBtn" onclick="copyShareLink()" hidden aria-describedby="vlink-tip">🔗 Share link</button>
+    <span class="vlink-tip" id="vlink-tip" role="tooltip">Share this video with<br>your markers and loops</span>
   </span>
 </div>
 
@@ -2434,7 +2434,7 @@ function renderMarkers() {
   }
   markers.forEach(function(m, i) {
     var item = document.createElement('div');
-    item.className = 'marker-item' + (m._shared ? ' shared' : '');
+    item.className = 'marker-item' + (m._shared ? ' from-link' : '');
     item.dataset.markerId = m.id;
 
     var timeBtn = document.createElement('button');
@@ -2574,7 +2574,7 @@ function renderLoops() {
   }
   loops.forEach(function(l) {
     var item = document.createElement('div');
-    item.className = 'marker-item loop-item' + (l._shared ? ' shared' : '');
+    item.className = 'marker-item loop-item' + (l._shared ? ' from-link' : '');
     item.dataset.loopId = l.id;
 
     var range = document.createElement('button');
@@ -2913,7 +2913,7 @@ function shareEnc(label) { return encodeURIComponent(label).replace(/%20/g, '+')
 function shareDec(text) { try { return decodeURIComponent(text.replace(/\+/g, ' ')); } catch (e) { return ''; } }
 
 function updateShareBtn() {
-  var btn = document.getElementById('shareBtn');
+  var btn = document.getElementById('vlinkBtn');
   if (btn) btn.hidden = !(playerMode === 'video' && isYouTubeId(currentVideoId));
 }
 
@@ -2977,7 +2977,7 @@ function mergeShared() {
 
 function endShare() {
   sharedPreview = null;
-  document.getElementById('shareBanner').hidden = true;
+  document.getElementById('vlinkBanner').hidden = true;
   if (location.search) history.replaceState(null, '', location.pathname + location.hash);
 }
 
@@ -3003,10 +3003,13 @@ function dismissShare() {
   if (saved === 'waveform') applyMode('waveform');
 })();
 
-// Opened from a share link: load that video and preview its markers and loops.
+// Opened from a share link: load that video with its markers and loops.
+// A video new to this person is saved to their history with everything from the link;
+// one already in their history only previews the link's markers/loops until "Add to mine".
 (function() {
   var share = readShareLink();
   if (!share) return;
+  var alreadyHad = playlist.some(function(p) { return p.id === share.id; });
   applyMode('video');
   document.getElementById('urlInput').value = 'https://www.youtube.com/watch?v=' + share.id;
   load();
@@ -3015,8 +3018,17 @@ function dismissShare() {
   if (!added.markers && !added.loops) { endShare(); return; }
   var what = [added.markers ? plural(added.markers, 'marker') : '', added.loops ? plural(added.loops, 'loop') : '']
     .filter(Boolean).join(' and ');
-  document.getElementById('shareBannerText').textContent = 'Shared with you: ' + what + ' for this video.';
-  document.getElementById('shareBanner').hidden = false;
+  if (!alreadyHad) {
+    markers.forEach(function(m) { delete m._shared; });
+    loops.forEach(function(l) { delete l._shared; });
+    saveMarkers(); saveLoopsStore();
+    renderMarkers(); renderLoops();
+    endShare();
+    toast('Saved to your history with ' + what);
+    return;
+  }
+  document.getElementById('vlinkBannerText').textContent = 'Shared with you: ' + what + ' for this video.';
+  document.getElementById('vlinkBanner').hidden = false;
 })();
 
 // Wheel zoom on waveform
