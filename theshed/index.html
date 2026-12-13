@@ -286,6 +286,18 @@
 
     /* ── Playlist / History ───────────────────────── */
     .playlist-list { display: flex; flex-direction: column; gap: 6px; max-height: 107px; overflow-y: auto; } /* 2 items + half of a 3rd, so it's clear there's more to scroll */
+    /* Drag to show more history; never shorter than the default 107px above */
+    .history-grip {
+      display: flex; justify-content: center; align-items: center;
+      height: 12px; margin: 2px 0 -12px; cursor: ns-resize;   /* sits in the gap above the divider */ touch-action: none;
+      border-radius: 4px;
+    }
+    .history-grip[hidden] { display: none; }
+    .history-grip::before {
+      content: ''; width: 32px; height: 3px; border-radius: 2px;
+      background: var(--border); transition: background .1s;
+    }
+    .history-grip:hover::before, .history-grip.dragging::before { background: var(--muted); }
 
     .playlist-item {
       height: 39px; box-sizing: border-box; flex-shrink: 0;
@@ -1201,6 +1213,7 @@
   </div>
   <div class="side-body" id="sec-history">
     <div class="playlist-list" id="playlistEl"></div>
+    <div class="history-grip" id="historyGrip" role="separator" aria-orientation="horizontal" aria-label="Resize history" title="Drag to show more or less · Double-click to reset" hidden></div>
   </div>
 
   <hr class="sidebar-divider" />
@@ -2996,6 +3009,50 @@ function dismissShare() {
   renderMarkers(); renderLoops();
   endShare();
 }
+
+// History height: drag the grip under the list to show more videos.
+// The default (107px, from the CSS) is the minimum; the maximum is all of them.
+(function() {
+  var el = document.getElementById('playlistEl'), grip = document.getElementById('historyGrip');
+  var KEY = 'shed_history_h', MIN = 107;
+  function fullHeight() { return Math.max(MIN, el.scrollHeight); }
+  function setHeight(h, save) {
+    h = Math.round(Math.min(fullHeight(), Math.max(MIN, h)));
+    el.style.maxHeight = h + 'px';
+    if (save) { if (h > MIN) localStorage.setItem(KEY, h); else localStorage.removeItem(KEY); }
+  }
+  var dragging = false;
+  function refresh() {
+    if (dragging || !el.offsetParent) return;   // mid-drag, or History/sidebar collapsed
+    grip.hidden = el.scrollHeight <= MIN + 1;   // nothing to reveal
+    var saved = parseInt(localStorage.getItem(KEY), 10);
+    if (saved) setHeight(saved, false);
+  }
+  new MutationObserver(refresh).observe(el, { childList: true });
+  if (window.ResizeObserver) new ResizeObserver(refresh).observe(el);   // also catches un-collapsing
+  refresh();
+
+  grip.addEventListener('pointerdown', function(e) {
+    e.preventDefault();
+    grip.setPointerCapture(e.pointerId);
+    grip.classList.add('dragging'); dragging = true;
+    var startY = e.clientY, startH = el.getBoundingClientRect().height;
+    var scale = startH / el.offsetHeight || 1;   // page is zoomed by --z
+    startH = el.offsetHeight;
+    function move(ev) { setHeight(startH + (ev.clientY - startY) / scale, false); }
+    function up() {
+      grip.classList.remove('dragging'); dragging = false;
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      grip.removeEventListener('pointercancel', up);
+      setHeight(el.offsetHeight, true);
+    }
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+    grip.addEventListener('pointercancel', up);
+  });
+  grip.addEventListener('dblclick', function() { setHeight(MIN, true); });
+})();
 
 // Restore last active tab
 (function() {
