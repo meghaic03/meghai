@@ -227,15 +227,23 @@
     }
     .marker-del:hover { color: var(--col-b); }
 
+    /* saved loops reuse the marker row styles; the active one is filled in */
+    .loop-item.active .marker-time { background: var(--col-a); color: #fff; border-color: var(--col-a); }
+    .loop-time-edit { display: flex; align-items: center; gap: 2px; flex-shrink: 0; font-size: .7rem; color: var(--muted); }
+    .loop-time-edit input.marker-time-edit { width: 44px; padding: 3px 2px; text-align: center; flex: none; }
+
     /* ── Sidebar scroll ───────────────────────────── */
     .sidebar {
       max-height: calc(100vh / var(--z) - 48px);
       overflow-y: auto;
       /* extend into the page's right padding so scrollbars clear the content */
       box-sizing: border-box;
-      width: 234px;
+      width: 254px;
       padding-right: 24px;
       margin-right: -24px;
+      /* and into the gap on the left, so the fold arrows can hang outside the headings */
+      padding-left: 20px;
+      margin-left: -20px;
       scrollbar-width: thin;
     }
 
@@ -257,8 +265,27 @@
     }
     .sidebar-row .sidebar-label { margin: 0; }
 
+    /* collapsible sidebar sections: click the heading to fold one away */
+    .side-head { position: relative; cursor: pointer; display: flex; align-items: center; justify-content: space-between; margin-bottom: 0; user-select: none; }
+    .side-right { display: flex; align-items: center; gap: 8px; }
+    /* fold arrow hangs just left of the heading, so the titles stay lined up with the content */
+    .chev {
+      position: absolute; left: -16px; top: 50%; line-height: 1;
+      font-size: .9rem; color: var(--muted);
+      transform: translateY(-50%) rotate(90deg); transition: transform .15s;
+    }
+    .chev.closed { transform: translateY(-50%); }
+    .side-head:hover .chev { color: var(--text); }
+    .side-body { margin-top: 10px; }
+    .side-body.closed { display: none; }
+
+    /* shortcut hints next to a sidebar heading */
+    .sidebar-label.with-keys { display: flex; align-items: baseline; justify-content: space-between; }
+    .side-keys { text-transform: none; letter-spacing: 0; font-size: .64rem; white-space: nowrap; }
+    .side-keys kbd { font-size: .6rem; padding: 0 4px; min-width: 0; border-radius: 4px; color: var(--muted); }
+
     /* ── Playlist / History ───────────────────────── */
-    .playlist-list { display: flex; flex-direction: column; gap: 6px; max-height: 174px; overflow-y: auto; } /* 4 items */
+    .playlist-list { display: flex; flex-direction: column; gap: 6px; max-height: 107px; overflow-y: auto; } /* 2 items + half of a 3rd, so it's clear there's more to scroll */
 
     .playlist-item {
       height: 39px; box-sizing: border-box; flex-shrink: 0;
@@ -493,6 +520,33 @@
     .handle-b::before { background: var(--col-b); }
     .handle-b::after  { background: var(--col-b); }
 
+    /* ── Zoomed strip under the timeline (long songs, while setting A/B) ── */
+    .transport-section { position: relative; }
+    .prog-zoom {
+      position: absolute; left: 0; top: 58px; z-index: 30;
+      width: 260px; height: 58px; padding: 0 14px; box-sizing: border-box;
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.12);
+      display: none; cursor: pointer; user-select: none;
+    }
+    .prog-zoom.show { display: block; }
+    .pz-track { position: relative; height: 100%; }
+    .pz-line   { position: absolute; left: 0; right: 0; top: 20px; height: 4px; border-radius: 2px; background: var(--border); }
+    .pz-region { position: absolute; top: 20px; height: 4px; background: var(--col-a); opacity: .35; }
+    .pz-tick   { position: absolute; top: 27px; width: 1px; height: 4px; background: var(--muted); opacity: .6; }
+    .pz-tick.major { height: 8px; opacity: 1; }
+    .pz-label  {
+      position: absolute; top: 38px; transform: translateX(-50%);
+      font-size: .62rem; color: var(--muted); white-space: nowrap;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+    }
+    .pz-play   { position: absolute; top: 12px; width: 2px; height: 20px; margin-left: -1px; background: var(--text); opacity: .5; }
+    .pz-handle { position: absolute; top: 4px; width: 16px; height: 28px; margin-left: -8px; cursor: ew-resize; }
+    .pz-handle::before { content: ''; position: absolute; left: 7px; top: 4px; width: 2px; height: 24px; border-radius: 1px; background: currentColor; }
+    .pz-handle::after  { content: ''; position: absolute; left: 4px; top: 0; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .pz-handle.a { color: var(--col-a); }
+    .pz-handle.b { color: var(--col-b); }
+
     /* ── Loop section ─────────────────────────────── */
     .loop-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 
@@ -541,7 +595,6 @@
 
     /* slider */
     .slider-wrap { margin-bottom: 5px; display: flex; align-items: center; gap: 9px; }
-    .slider-end  { font-size: .68rem; color: var(--muted); }
 
     .slider-inner { flex: 1; position: relative; }
 
@@ -607,7 +660,7 @@
 
     /* ── Keyboard shortcuts ───────────────────────── */
     .shortcuts-grid {
-      display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center;
+      display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;
     }
     .sc {
       display: flex; align-items: center; gap: 5px;
@@ -645,6 +698,8 @@
         overflow-y: visible;
         padding-right: 0;
         margin-right: 0;
+        padding-left: 0;
+        margin-left: 0;
         border-top: 1px solid var(--border);
         padding-top: 20px;
         margin-top: 24px;
@@ -774,6 +829,9 @@
     .dropzone-icon  { font-size: 1.9rem; color: var(--muted); opacity: .4; line-height: 1; }
     .dropzone-title { font-size: .8rem; color: var(--text); font-weight: 500; margin-top: 2px; }
     .dropzone-hint  { font-size: .7rem; color: var(--muted); line-height: 1.65; }
+    .dropzone-warn  { color: color-mix(in srgb, var(--col-b) 65%, var(--bg)); display: none; }   /* light red */
+    html.logged-in .dropzone-warn { display: block; }   /* only matters to people with an account */
+    html[data-theme="dark"] .dropzone-warn { color: color-mix(in srgb, var(--col-b) 60%, #fff); }
 
     /* ── Waveform handle / playhead ──────────────── */
     .wavesurfer-handle { overflow: visible !important; }
@@ -993,10 +1051,10 @@
       <a id="whats-new" href="https://www.instagram.com/reel/Dgge-oGNhas/" target="_blank" rel="noopener">NEW FEATURES!</a></p>
   </div>
   <div id="account">
-    <button id="themeToggle" type="button" onclick="toggleTheme()" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
+    <button id="themeToggle" type="button" onclick="this.blur(); toggleTheme()" onkeyup="if (event.key === ' ') event.preventDefault()" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
     <div id="account-out">
       <button class="account-link" id="account-open" aria-describedby="account-tip">sign up/log in</button>
-      <div id="account-tip" role="tooltip">Save your videos and markers for easy access across different devices, or if you clear your cache.</div>
+      <div id="account-tip" role="tooltip">Save your YouTube videos, markers and loops for easy access across different devices, or if you clear your cache. Uploaded audio files stay on this device only.</div>
     </div>
     <div id="account-in" hidden>
       <span id="account-name"></span>
@@ -1024,11 +1082,12 @@
 <div class="section" style="padding:12px 0">
   <div class="shortcuts-grid">
     <div class="sc"><kbd>Space</kbd> Play / Pause</div>
-    <div class="sc"><kbd>←</kbd><kbd>→</kbd> ± <input type="text" id="skipInput" inputmode="decimal" maxlength="4" value="5" title="Seconds the arrow keys skip" aria-label="Seconds the arrow keys skip" />s</div>
-    <div class="sc"><kbd>↑</kbd><kbd>↓</kbd> Speed ±0.05×</div>
+    <div class="sc"><kbd>← →</kbd> ± <input type="text" id="skipInput" inputmode="decimal" maxlength="4" value="5" title="Seconds the arrow keys skip" aria-label="Seconds the arrow keys skip" />s</div>
+    <div class="sc"><kbd>↑ ↓</kbd> Speed ±0.05×</div>
     <div class="sc"><kbd>T</kbd> Tap Tempo</div>
     <div class="sc"><kbd>M</kbd> Add Marker</div>
     <div class="sc"><kbd>1–9</kbd> Play Marker</div>
+    <div class="sc"><kbd>L</kbd> Save Loop</div>
   </div>
   <div class="hint" id="videoFocusHint" style="margin-top:8px">Shortcuts only work when the video isn't focused — click anywhere outside the player first.</div>
 </div>
@@ -1057,6 +1116,7 @@
         <div class="dropzone-icon">♪</div>
         <div class="dropzone-title">Drop an audio file here, or click to browse</div>
         <div class="dropzone-hint">Supports MP3, M4A, WAV, and most audio formats.</div>
+        <div class="dropzone-hint dropzone-warn">Audio files stay on this device and don't save to your account.</div>
         <input type="file" id="audioFileInput" accept="audio/*" style="display:none"
                onchange="handleAudioFileInput(this)" />
       </div>
@@ -1085,26 +1145,42 @@
 
 </div><!-- /.main -->
 <aside class="sidebar">
-  <div class="sidebar-label" id="historyToggle" onclick="toggleHistory()"
-       style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;margin-bottom:0">
-    History <span id="historyChevron" style="font-size:.6rem;color:var(--muted)">▼</span>
+  <div class="sidebar-label side-head" onclick="toggleSection('history')">
+    <span class="chev" id="chev-history">▸</span>History
   </div>
-  <div id="historyPanel" style="margin-top:10px">
+  <div class="side-body" id="sec-history">
     <div class="playlist-list" id="playlistEl"></div>
   </div>
 
   <hr class="sidebar-divider" />
 
-  <div class="sidebar-label">Markers</div>
-  <button class="marker-add" onclick="addMarker()">+ Add marker at current time</button>
-  <div class="marker-list" id="markerList"></div>
+  <div class="sidebar-label side-head" onclick="toggleSection('markers')">
+    <span class="chev" id="chev-markers">▸</span><span>Markers</span>
+    <span class="side-right"><span class="side-keys"><kbd>M</kbd> add · <kbd>1–9</kbd> play</span></span>
+  </div>
+  <div class="side-body" id="sec-markers">
+    <button class="marker-add" onclick="addMarker()">+ Add marker at current time</button>
+    <div class="marker-list" id="markerList"></div>
+  </div>
 
   <hr class="sidebar-divider" />
 
-  <div class="sidebar-row">
-    <div class="sidebar-label">Metronome</div>
-    <button id="metroToggle" onclick="toggleMetro()">Start</button>
+  <div class="sidebar-label side-head" onclick="toggleSection('loops')">
+    <span class="chev" id="chev-loops">▸</span><span>Loops</span>
+    <span class="side-right"><span class="side-keys"><kbd>A</kbd><kbd>B</kbd> set · <kbd>L</kbd> save</span></span>
   </div>
+  <div class="side-body" id="sec-loops">
+    <button class="marker-add" onclick="saveLoop()">+ Save current loop</button>
+    <div class="marker-list" id="savedLoops"></div>
+  </div>
+
+  <hr class="sidebar-divider" />
+
+  <div class="sidebar-row side-head" onclick="toggleSection('metro')">
+    <span class="chev" id="chev-metro">▸</span><div class="sidebar-label">Metronome</div>
+    <span class="side-right"><button id="metroToggle" onclick="event.stopPropagation(); toggleMetro()">Start</button></span>
+  </div>
+  <div class="side-body" id="sec-metro">
   <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
     <input type="number" id="metroBPMInput" value="120" min="20" max="400"
            style="width:58px;font-size:.8rem;padding:4px 6px;text-align:center;
@@ -1125,11 +1201,13 @@
     <input type="range" id="metroVolSlider" min="0" max="10" step="0.1" value="3"
            style="flex:1;height:3px" oninput="metroVolume=parseFloat(this.value)" />
   </div>
+  </div>
+
 </aside>
 </div><!-- /.content-row -->
 
 <!-- Transport -->
-<div class="section">
+<div class="section transport-section">
   <div class="prog-wrap" id="progWrap">
     <div class="prog-track" id="progTrack">
       <div class="loop-region" id="loopRegion"></div>
@@ -1138,6 +1216,7 @@
       <div class="handle handle-b" id="handleB"></div>
     </div>
   </div>
+  <div class="prog-zoom" id="progZoom"><div class="pz-track" id="pzTrack"></div></div>
   <div class="transport">
     <button id="playBtn" onclick="togglePlay()">▶</button>
     <div class="time" id="timeDisplay">0:00 / 0:00</div>
@@ -1160,7 +1239,7 @@
     </div>
     <button class="btn-clear" onclick="resetLoop()">Reset</button>
   </div>
-  <div class="hint">Drag timeline or type a time (m:ss) to set loop</div>
+  <div class="hint">Drag timeline, type a time (m:ss), or press A / B at the playhead to set loop</div>
 </div>
 
 <!-- Speed / BPM -->
@@ -1179,7 +1258,6 @@
   </div>
 
   <div class="slider-wrap">
-    <span class="slider-end">¼×</span>
     <div class="slider-inner">
       <input type="range" id="speedSlider"
              min="0.25" max="2.0" step="0.05" value="1.0"
@@ -1187,7 +1265,6 @@
       <div class="speed-dots" id="speedDots"></div>
       <div class="speed-ticks" id="speedTicks"></div>
     </div>
-    <span class="slider-end">2×</span>
   </div>
 
   <div class="bpm-row">
@@ -1260,6 +1337,7 @@ var currentSpeed = 1;
 var ticker       = null;
 var toastTimer   = null;
 var lastDuration = 0;
+var loopNeedsInit = true; // a new video was loaded: its first known length sets the loop to the whole song
 
 /* ── YouTube callbacks ──────────────────────────── */
 function onYouTubeIframeAPIReady() {
@@ -1324,6 +1402,7 @@ function loadVideo() {
   if (!id) { toast('Could not parse YouTube URL'); return; }
   loadMarkers(id);
   addToHistory(id, false, null);
+  loopNeedsInit = true; lastDuration = 0;
   if (typeof YT === 'undefined' || !YT.Player) { pendingId = id; return; }
   if (player && playerReady) { player.loadVideoById(id); }
   else { pendingId = id; createPlayer(id); }
@@ -1654,10 +1733,16 @@ function tick() {
       if (d) {
         document.getElementById('progFill').style.width = (t / d * 100) + '%';
         if (d !== lastDuration && d > 0) {
+          // YouTube reports a rounded length until playback starts, then the exact one. Only a newly
+          // loaded video (or a loop that was still the whole song) resets the loop; a loop someone
+          // already set, e.g. a saved loop picked before pressing play, is kept.
+          var wholeSong = loopA !== null && loopA < 0.05 && loopB !== null && Math.abs(loopB - lastDuration) < 1.5;
+          if (loopNeedsInit || loopA === null || loopB === null || wholeSong) { loopA = 0; loopB = d; }
+          else loopB = Math.min(loopB, d);
+          loopNeedsInit = false;
           lastDuration = d;
-          loopA = 0; loopB = d;
-          document.getElementById('ptA').value = fmt(0);
-          document.getElementById('ptB').value = fmt(d);
+          document.getElementById('ptA').value = fmt(loopA);
+          document.getElementById('ptB').value = fmt(loopB);
         }
         repaintLoop(d);
       }
@@ -1725,6 +1810,8 @@ function repaintLoop(d) {
   } else {
     r.style.display = 'none';
   }
+  markActiveLoop();
+  if (window.renderZoomStrip) renderZoomStrip();
 }
 
 /* ── Transport ──────────────────────────────────── */
@@ -1797,10 +1884,110 @@ var skipSec = 5;
     document.getElementById('ptB').value = loopB !== null ? fmt(loopB) : '';
   }
 
+  /* Zoomed strip (YouTube only; audio files have the zoomable waveform): on videos 10+ minutes the bar
+     is about a second per pixel, so while A or B is being set a 20-second close-up opens right under that
+     handle and follows it. Inside the strip it holds still, so A/B can be dragged precisely
+     or a click seeks to an exact spot. */
+  var ZOOM_SPAN = 20, zoom = null, zoomCloseTimer = null;
+  var pz = document.getElementById('progZoom'), pzTrack = document.getElementById('pzTrack');
+
+  function zoomWanted(d) {
+    return playerReady && playerMode === 'video' && d >= 10 * 60;   // videos 10 minutes or longer
+  }
+  function openZoom(center) {
+    var d = getDur();
+    if (!d || !zoomWanted(d)) return;
+    var w0 = Math.max(0, Math.min(d - ZOOM_SPAN, center - ZOOM_SPAN / 2));
+    zoom = { w0: w0, d: d };
+    clearTimeout(zoomCloseTimer);
+    pz.classList.add('show');
+    // Sit under the handle being moved (layout pixels, so the page zoom doesn't matter).
+    var track = document.getElementById('progTrack');
+    var x = center / d * track.offsetWidth - pz.offsetWidth / 2;
+    pz.style.left = Math.max(0, Math.min(track.offsetWidth - pz.offsetWidth, x)) + 'px';
+    renderZoom();
+  }
+  function closeZoom() { zoom = null; pz.classList.remove('show'); }
+  function zoomX(t) { return ((t - zoom.w0) / ZOOM_SPAN * 100) + '%'; }
+  function inZoom(t) { return t !== null && t >= zoom.w0 && t <= zoom.w0 + ZOOM_SPAN; }
+
+  function renderZoom() {
+    if (!zoom) return;
+    var html = '<div class="pz-line"></div>';
+    if (loopA !== null && loopB !== null && loopB > zoom.w0 && loopA < zoom.w0 + ZOOM_SPAN) {
+      var a = Math.max(loopA, zoom.w0), b = Math.min(loopB, zoom.w0 + ZOOM_SPAN);
+      html += '<div class="pz-region" style="left:' + zoomX(a) + ';width:' + ((b - a) / ZOOM_SPAN * 100) + '%"></div>';
+    }
+    for (var s = Math.ceil(zoom.w0); s <= zoom.w0 + ZOOM_SPAN; s++) {
+      var major = s % 5 === 0;
+      html += '<div class="pz-tick' + (major ? ' major' : '') + '" style="left:' + zoomX(s) + '"></div>';
+      if (major) html += '<div class="pz-label" style="left:' + zoomX(s) + '">' + fmt(s) + '</div>';
+    }
+    var now = null;
+    try { now = playerReady ? player.getCurrentTime() : (wsReady && ws ? ws.getCurrentTime() : null); } catch (_) {}
+    if (now !== null && inZoom(now)) html += '<div class="pz-play" style="left:' + zoomX(now) + '"></div>';
+    if (inZoom(loopA)) html += '<div class="pz-handle a" style="left:' + zoomX(loopA) + '"></div>';
+    if (inZoom(loopB)) html += '<div class="pz-handle b" style="left:' + zoomX(loopB) + '"></div>';
+    pzTrack.innerHTML = html;
+  }
+  window.renderZoomStrip = renderZoom;
+
+  function zoomTime(clientX) {
+    var rect = pzTrack.getBoundingClientRect();
+    var r = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    return zoom.w0 + r * ZOOM_SPAN;
+  }
+  function setA(t) { loopA = Math.max(0, Math.min(t, loopB !== null ? loopB - 0.3 : t)); }
+  function setB(t) { loopB = Math.min(zoom ? zoom.d : t, Math.max(t, loopA !== null ? loopA + 0.3 : t)); }
+
+  pz.addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || !zoom) return;
+    e.preventDefault();
+    var t = zoomTime(e.clientX), px = pzTrack.getBoundingClientRect().width / ZOOM_SPAN;
+    var dA = inZoom(loopA) ? Math.abs(t - loopA) * px : Infinity;
+    var dB = inZoom(loopB) ? Math.abs(t - loopB) * px : Infinity;
+    var which = Math.min(dA, dB) <= 12 ? (dA <= dB ? 'a' : 'b') : null;
+    if (!which) {   // click on the strip: seek to that exact spot
+      if (playerReady) player.seekTo(t, true);
+      else { if (wsAudio) wsAudio.currentTime = t; if (wsReady && ws) ws.seekTo(t / zoom.d); }
+      renderZoom();
+      return;
+    }
+    document.body.style.userSelect = 'none';
+    document.body.style.cursor = 'ew-resize';
+    function move(ev) {
+      if (!zoom) return;
+      if (which === 'a') setA(zoomTime(ev.clientX)); else setB(zoomTime(ev.clientX));
+      immediatePaint();
+    }
+    function up() {
+      document.removeEventListener('mousemove', move);
+      document.removeEventListener('mouseup', up);
+      document.body.style.userSelect = '';
+      document.body.style.cursor = '';
+      syncRegion();
+    }
+    document.addEventListener('mousemove', move);
+    document.addEventListener('mouseup', up);
+  });
+
+  // Close once the pointer has left both the bar and the strip for a moment.
+  function stayOpen() { clearTimeout(zoomCloseTimer); }
+  function leaveSoon() {
+    clearTimeout(zoomCloseTimer);
+    zoomCloseTimer = setTimeout(function () { if (!dragState) closeZoom(); }, 700);
+  }
+  [pz, document.getElementById('progWrap')].forEach(function (el) {
+    el.addEventListener('mouseenter', stayOpen);
+    el.addEventListener('mouseleave', function () { if (zoom && !dragState) leaveSoon(); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeZoom(); });
+
   document.getElementById('handleA').addEventListener('mousedown', function (e) {
     if (e.button !== 0) return;
     e.stopPropagation(); e.preventDefault();
     dragState = { type: 'handle-a' };
+    if (loopA !== null) openZoom(loopA);
     document.body.style.userSelect = 'none';
     document.body.style.cursor = 'ew-resize';
     bind();
@@ -1810,6 +1997,7 @@ var skipSec = 5;
     if (e.button !== 0) return;
     e.stopPropagation(); e.preventDefault();
     dragState = { type: 'handle-b' };
+    if (loopB !== null) openZoom(loopB);
     document.body.style.userSelect = 'none';
     document.body.style.cursor = 'ew-resize';
     bind();
@@ -1839,12 +2027,15 @@ var skipSec = 5;
       var anchor = dragState.anchorRatio;
       if (r >= anchor) { loopA = anchor * d; loopB = r * d; }
       else             { loopA = r * d;      loopB = anchor * d; }
+      openZoom(r * d);
       immediatePaint();
     } else if (dragState.type === 'handle-a') {
       loopA = Math.min(r * d, loopB !== null ? loopB - 0.3 : d);
+      openZoom(loopA);
       immediatePaint();
     } else if (dragState.type === 'handle-b') {
       loopB = Math.max(r * d, loopA !== null ? loopA + 0.3 : 0);
+      openZoom(loopB);
       immediatePaint();
     }
   }
@@ -1868,6 +2059,9 @@ var skipSec = 5;
       }
     } else {
       syncRegion();
+      // Released off the bar and strip: let it close like a normal mouse-out.
+      var over = document.querySelectorAll('#progWrap:hover, #progZoom:hover').length;
+      if (zoom && !over) leaveSoon();
     }
     dragState = null;
   }
@@ -1885,6 +2079,27 @@ function resetLoop() {
   document.getElementById('ptA').value = d ? fmt(0) : '';
   document.getElementById('ptB').value = d ? fmt(d) : '';
   syncRegion();
+}
+
+// A / B keys: set the loop start or end at the playhead.
+function setLoopHere(ab) {
+  if (!playerReady && (!wsReady || !ws)) { toast('Load a video or audio file first'); return; }
+  var t = playerReady ? player.getCurrentTime() : ws.getCurrentTime();
+  var d = playerReady ? (player.getDuration() || 0) : (ws.getDuration() || 0);
+  if (!d) return;
+  if (ab === 'a') {
+    loopA = t;
+    if (loopB === null || loopB <= t + 0.3) loopB = d;   // end before the new start: open it up to the end
+  } else {
+    if (t < 0.3) return;
+    loopB = t;
+    if (loopA === null || loopA >= t - 0.3) loopA = 0;
+  }
+  document.getElementById('ptA').value = fmt(loopA);
+  document.getElementById('ptB').value = fmt(loopB);
+  repaintLoop(d);
+  syncRegion();
+  toast('Loop ' + (ab === 'a' ? 'start' : 'end') + ' set to ' + fmt(t));
 }
 
 function parseTime(str) {
@@ -2012,6 +2227,9 @@ document.addEventListener('keydown', function (e) {
     case 'ArrowDown':  e.preventDefault(); applySpeed(Math.round((currentSpeed - 0.05) * 100) / 100); break;
     case 't': case 'T': tap(); break;
     case 'm': case 'M': addMarker(); break;
+    case 'l': case 'L': saveLoop(); break;
+    case 'a': case 'A': setLoopHere('a'); break;
+    case 'b': case 'B': setLoopHere('b'); break;
   }
 });
 
@@ -2093,6 +2311,7 @@ function loadMarkers(videoId) {
     markers = JSON.parse(localStorage.getItem(markersKey(videoId)) || '[]');
   } catch(_) { markers = []; }
   renderMarkers();
+  loadLoops(videoId);
 }
 
 function saveMarkers() {
@@ -2176,7 +2395,8 @@ function renderMarkers() {
       item.replaceChild(inp, timeBtn);
       inp.focus(); inp.select();
       function commit() {
-        var parsed = parseFmt(inp.value);
+        // Left as shown: keep the exact (sub-second) time rather than the rounded display.
+        var parsed = inp.value === fmt(m.time) ? m.time : parseFmt(inp.value);
         if (parsed !== null && parsed >= 0) {
           m.time = parsed;
           markers.sort(function(a, b) { return a.time - b.time; });
@@ -2218,6 +2438,154 @@ function renderMarkers() {
     item.appendChild(del);
     list.appendChild(item);
   });
+}
+
+/* ── Saved loops ────────────────────────────────── */
+var loops = [];
+
+function loopsKey(id) { return 'shed_loops_' + id; }
+
+function loadLoops(videoId) {
+  try { loops = JSON.parse(localStorage.getItem(loopsKey(videoId)) || '[]'); }
+  catch(_) { loops = []; }
+  renderLoops();
+}
+
+function saveLoopsStore() {
+  if (!currentVideoId) return;
+  localStorage.setItem(loopsKey(currentVideoId), JSON.stringify(loops));
+  if (window.scheduleSync) scheduleSync();
+  renderPlaylist();
+}
+
+function sameLoop(l) { return Math.abs(l.a - loopA) < 0.05 && Math.abs(l.b - loopB) < 0.05; }
+
+function saveLoop() {
+  if (!playerReady && (!wsReady || !ws)) { toast('Load a video or audio file first'); return; }
+  var d = playerReady ? (player.getDuration() || 0) : (ws.getDuration() || 0);
+  if (loopA === null || loopB === null || (loopA < 0.05 && d && loopB > d - 0.05)) {
+    toast('Drag the timeline to set a loop first'); return;
+  }
+  var existing = loops.find(sameLoop);
+  if (existing) { toast('Loop already saved'); focusLoopLabel(existing.id); return; }
+  var id = Date.now();
+  while (loops.some(function(x) { return x.id === id; })) id++;
+  var l = { id: id, a: loopA, b: loopB, label: '' };
+  loops.push(l);
+  loops.sort(function(x, y) { return x.a - y.a || x.b - y.b; });
+  saveLoopsStore();
+  renderLoops();
+  focusLoopLabel(l.id);
+}
+
+function focusLoopLabel(id) {
+  var input = document.querySelector('[data-loop-id="' + id + '"] .marker-label');
+  if (input) setTimeout(function() { input.focus(); input.select(); }, 0);
+}
+
+function deleteLoop(id) {
+  loops = loops.filter(function(l) { return l.id !== id; });
+  saveLoopsStore();
+  renderLoops();
+}
+
+function applySavedLoop(l) {
+  var d = playerReady ? (player.getDuration() || 0) : (wsReady && ws ? (ws.getDuration() || 0) : 0);
+  if (!d) return;
+  loopA = Math.max(0, Math.min(l.a, d));
+  loopB = Math.max(loopA, Math.min(l.b, d));
+  document.getElementById('ptA').value = fmt(loopA);
+  document.getElementById('ptB').value = fmt(loopB);
+  repaintLoop(d);
+  syncRegion();
+  if (playerReady) player.seekTo(loopA, true);
+  else { if (wsAudio) wsAudio.currentTime = loopA; ws.seekTo(loopA / d); }
+}
+
+function markActiveLoop() {
+  document.querySelectorAll('#savedLoops .loop-item').forEach(function(chip) {
+    var l = loops.find(function(x) { return String(x.id) === chip.dataset.loopId; });
+    chip.classList.toggle('active', !!l && loopA !== null && loopB !== null && sameLoop(l));
+  });
+}
+
+function renderLoops() {
+  var list = document.getElementById('savedLoops');
+  list.innerHTML = '';
+  if (!loops.length) {
+    list.innerHTML = '<div style="font-size:.72rem;color:var(--muted);padding:4px 2px">No saved loops yet</div>';
+    return;
+  }
+  loops.forEach(function(l) {
+    var item = document.createElement('div');
+    item.className = 'marker-item loop-item';
+    item.dataset.loopId = l.id;
+
+    var range = document.createElement('button');
+    range.className = 'marker-time';
+    range.textContent = fmt(l.a) + '–' + fmt(l.b);
+    range.onclick = function() { range.blur(); applySavedLoop(l); };
+    range.title = 'Click to loop · Double-click to edit times';
+    range.ondblclick = function(e) {
+      e.stopPropagation();
+      var wasActive = loopA !== null && loopB !== null && sameLoop(l);
+      var box = document.createElement('span');
+      box.className = 'loop-time-edit';
+      var ia = document.createElement('input'), ib = document.createElement('input');
+      [ia, ib].forEach(function(inp, k) {
+        inp.className = 'marker-time-edit';
+        inp.type = 'text';
+        inp.value = fmt(k ? l.b : l.a);
+        inp.style.color = k ? 'var(--col-b)' : 'var(--col-a)';
+      });
+      var dash = document.createElement('span'); dash.textContent = '–';
+      box.appendChild(ia); box.appendChild(dash); box.appendChild(ib);
+      item.replaceChild(box, range);
+      ia.focus(); ia.select();
+      var done = false;
+      function finish(save) {
+        if (done) return; done = true;
+        // A box left as shown keeps its exact (sub-second) time instead of the rounded display.
+        var a = ia.value === fmt(l.a) ? l.a : parseFmt(ia.value);
+        var b = ib.value === fmt(l.b) ? l.b : parseFmt(ib.value);
+        var d = playerReady ? (player.getDuration() || 0) : (wsReady && ws ? (ws.getDuration() || 0) : 0);
+        if (save && a !== null && b !== null && a >= 0 && b > a && (!d || a < d)) {
+          l.a = a; l.b = d ? Math.min(b, d) : b;
+          loops.sort(function(x, y) { return x.a - y.a || x.b - y.b; });
+          saveLoopsStore();
+          if (wasActive) applySavedLoop(l);
+        }
+        renderLoops();
+      }
+      box.addEventListener('focusout', function(ev) { if (!box.contains(ev.relatedTarget)) finish(true); });
+      [ia, ib].forEach(function(inp) {
+        inp.onkeydown = function(ev) {
+          if (ev.key === 'Enter') finish(true);
+          if (ev.key === 'Escape') finish(false);
+        };
+      });
+    };
+
+    var label = document.createElement('input');
+    label.className = 'marker-label';
+    label.type = 'text';
+    label.value = l.label;
+    label.placeholder = 'label…';
+    label.oninput = function() { l.label = label.value; saveLoopsStore(); };
+    label.onkeydown = function(e) { if (e.key === 'Enter') label.blur(); };
+
+    var del = document.createElement('button');
+    del.className = 'marker-del';
+    del.textContent = '×';
+    del.title = 'Delete saved loop';
+    del.onclick = function() { deleteLoop(l.id); };
+
+    item.appendChild(range);
+    item.appendChild(label);
+    item.appendChild(del);
+    list.appendChild(item);
+  });
+  markActiveLoop();
 }
 
 // "new features!" has a dot until clicked (per video), and opens a preview that links to Instagram.
@@ -2268,6 +2636,15 @@ function getMarkerCount(videoId) {
     return m ? m.length : 0;
   } catch(e) { return 0; }
 }
+
+function getLoopCount(videoId) {
+  try {
+    var l = JSON.parse(localStorage.getItem('shed_loops_' + videoId));
+    return l ? l.length : 0;
+  } catch(e) { return 0; }
+}
+
+function plural(n, word) { return n + ' ' + word + (n !== 1 ? 's' : ''); }
 
 function addToHistory(id, isAudio, name) {
   if (!id) return;
@@ -2326,7 +2703,8 @@ function renderPlaylist() {
     return;
   }
   el.innerHTML = playlist.map(function(item) {
-    var cnt      = getMarkerCount(item.id);
+    var cnt      = getMarkerCount(item.id), loopCnt = getLoopCount(item.id);
+    var meta     = [cnt ? plural(cnt, 'marker') : '', loopCnt ? plural(loopCnt, 'loop') : ''].filter(Boolean).join(' · ') || 'no markers';
     var isActive = item.id === currentVideoId;
     var thumbHtml = item.isAudio
       ? '<div class="playlist-thumb-icon">♪</div>'
@@ -2335,7 +2713,7 @@ function renderPlaylist() {
       thumbHtml +
       '<div class="playlist-info">' +
         '<div class="playlist-title">' + escapeHtml(item.title) + '</div>' +
-        '<div class="playlist-meta">' + (cnt > 0 ? cnt + ' marker' + (cnt !== 1 ? 's' : '') : 'no markers') + '</div>' +
+        '<div class="playlist-meta">' + meta + '</div>' +
       '</div>' +
       '<button class="playlist-del" title="Remove">&#x2715;</button>' +
     '</div>';
@@ -2446,12 +2824,22 @@ function movePlaylistItem(id, beforeId) {
   });
 })();
 
-var historyOpen = true;
-function toggleHistory() {
-  historyOpen = !historyOpen;
-  document.getElementById('historyPanel').style.display = historyOpen ? '' : 'none';
-  document.getElementById('historyChevron').textContent = historyOpen ? '▼' : '▶';
+// Sidebar sections fold away from their heading; which ones are closed is remembered.
+var SECTIONS_KEY = 'shed_closed_sections';
+function closedSections() {
+  try { return JSON.parse(localStorage.getItem(SECTIONS_KEY)) || []; } catch (e) { return []; }
 }
+function showSection(name, open) {
+  document.getElementById('sec-' + name).classList.toggle('closed', !open);
+  document.getElementById('chev-' + name).classList.toggle('closed', !open);
+}
+function toggleSection(name) {
+  var closed = closedSections(), i = closed.indexOf(name);
+  if (i >= 0) closed.splice(i, 1); else closed.push(name);
+  localStorage.setItem(SECTIONS_KEY, JSON.stringify(closed));
+  showSection(name, i >= 0);
+}
+closedSections().forEach(function(name) { if (document.getElementById('sec-' + name)) showSection(name, false); });
 
 loadPlaylist();
 
@@ -2856,6 +3244,7 @@ function stopMetro() {
     $('account-out').hidden = !!u;
     $('account-in').hidden = !u;
     $('account-name').textContent = u ? u.email : '';
+    document.documentElement.classList.toggle('logged-in', !!u);
   }
 
   var HAS_ACCOUNT = 'You already have an account. Please log in.';
@@ -2946,18 +3335,30 @@ function stopMetro() {
       return m && isFinite(m.id) && isFinite(m.time);
     }).map(function(m) { return { id: Number(m.id), time: Number(m.time), label: String(m.label || '') }; });
   }
+  function cleanLoops(list) {
+    return (Array.isArray(list) ? list : []).filter(function(l) {
+      return l && isFinite(l.id) && isFinite(l.a) && isFinite(l.b) && Number(l.b) > Number(l.a);
+    }).map(function(l) { return { id: Number(l.id), a: Number(l.a), b: Number(l.b), label: String(l.label || '') }; });
+  }
   function clean(d) {
-    return { title: String(d.title || ''), at: Number(d.at) || 0, markers: cleanMarkers(d.markers) };
+    return { title: String(d.title || ''), at: Number(d.at) || 0, markers: cleanMarkers(d.markers), loops: cleanLoops(d.loops) };
   }
   function print(d) {
-    return d ? JSON.stringify([d.title, d.at, d.markers.map(function(m) { return [m.id, m.time, m.label]; })]) : null;
+    if (!d) return null;
+    var p = [d.title, d.at, d.markers.map(function(m) { return [m.id, m.time, m.label]; })];
+    // Only when there are loops, so items saved before loops existed still match their base.
+    if (d.loops.length) p.push(d.loops.map(function(l) { return [l.id, l.a, l.b, l.label]; }));
+    return JSON.stringify(p);
+  }
+  function union(a, b, key) {
+    var have = {};
+    a.forEach(function(x) { have[x.id] = true; });
+    return a.concat(b.filter(function(x) { return !have[x.id]; }))
+      .sort(function(x, y) { return x[key] - y[key]; });
   }
   function mergeItem(id, l, r) {
-    var have = {};
-    l.markers.forEach(function(m) { have[m.id] = true; });
-    var ms = l.markers.concat(r.markers.filter(function(m) { return !have[m.id]; }));
-    ms.sort(function(a, b) { return a.time - b.time; });
-    return { title: l.title && l.title !== id ? l.title : r.title, at: Math.max(l.at, r.at), markers: ms };
+    return { title: l.title && l.title !== id ? l.title : r.title, at: Math.max(l.at, r.at),
+             markers: union(l.markers, r.markers, 'time'), loops: union(l.loops, r.loops, 'a') };
   }
   // Returns { value, push }: what both sides should hold, and whether the account needs updating.
   function decide(id, l, r, base) {
@@ -2976,7 +3377,7 @@ function stopMetro() {
     playlist.forEach(function(p, i) {
       if (p.isAudio || !validId(p.id)) return;
       if (!p.at) { p.at = now - i * 1000; stamped = true; }
-      out[p.id] = clean({ title: p.title, at: p.at, markers: getJSON(markersKey(p.id), []) });
+      out[p.id] = clean({ title: p.title, at: p.at, markers: getJSON(markersKey(p.id), []), loops: getJSON(loopsKey(p.id), []) });
     });
     if (stamped) localStorage.setItem(PLAYLIST_KEY, JSON.stringify(playlist));
     return out;
@@ -2990,7 +3391,9 @@ function stopMetro() {
     }
     playlist[i].title = d.title; playlist[i].at = d.at;
     localStorage.setItem(markersKey(id), JSON.stringify(d.markers));
-    if (id === currentVideoId) { markers = d.markers.slice(); renderMarkers(); }
+    if (d.loops.length) localStorage.setItem(loopsKey(id), JSON.stringify(d.loops));
+    else localStorage.removeItem(loopsKey(id));
+    if (id === currentVideoId) { markers = d.markers.slice(); renderMarkers(); loops = d.loops.slice(); renderLoops(); }
   }
   function finishLocal() {
     // Entries without a date (older audio files) keep their place relative to each other at the end.
@@ -3007,7 +3410,8 @@ function stopMetro() {
         if (base[id] && base[id] === print(items[id])) {
           writeLocal(id, null);
           localStorage.removeItem(markersKey(id));
-          if (id === currentVideoId) { markers = []; renderMarkers(); }
+          localStorage.removeItem(loopsKey(id));
+          if (id === currentVideoId) { markers = []; renderMarkers(); loops = []; renderLoops(); }
         }
       });
       localStorage.removeItem(BASE_PREFIX + prev);
@@ -3042,7 +3446,7 @@ function stopMetro() {
     var baseKey = BASE_PREFIX + uid, base = getJSON(baseKey, {}), local = localItems();
     var ids = {}, ups = [], dels = [], pushed = {}, changed = false;
     [local, remote, base].forEach(function(o) { Object.keys(o).forEach(function(k) { ids[k] = true; }); });
-    var editing = $('markerList').contains(document.activeElement) ? currentVideoId : null;
+    var editing = $('markerList').contains(document.activeElement) || $('savedLoops').contains(document.activeElement) ? currentVideoId : null;
     Object.keys(ids).forEach(function(id) {
       var l = local[id] || null, r = remote[id] || null;
       var d = decide(id, l, r, base[id] || null), p = print(d.value);
@@ -3081,6 +3485,9 @@ function stopMetro() {
     if (e.key === PLAYLIST_KEY) loadPlaylist();
     else if (currentVideoId && e.key === markersKey(currentVideoId) && !$('markerList').contains(document.activeElement)) {
       loadMarkers(currentVideoId); renderPlaylist();
+    }
+    else if (currentVideoId && e.key === loopsKey(currentVideoId) && !$('savedLoops').contains(document.activeElement)) {
+      loadLoops(currentVideoId); renderPlaylist();
     }
   });
 
