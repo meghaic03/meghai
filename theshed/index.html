@@ -759,8 +759,45 @@
     #toast.show { opacity: 1; }
 
     /* ── View toggle tabs ────────────────────────── */
+    .tab-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .share-btn {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      font-size: .72rem; padding: 4px 11px; font-weight: 500;
+    }
+    .share-btn:hover { background: var(--surface); color: var(--text); }
+    .share-btn[hidden] { display: none; }
+    .share-wrap { position: relative; }
+    .share-tip {
+      visibility: hidden; opacity: 0; transition: opacity .15s ease;
+      position: absolute; top: calc(100% + 8px); right: 0; width: max-content; z-index: 40;
+      white-space: nowrap;
+      background: var(--text); color: var(--on-text); text-align: left;
+      padding: 10px 12px; border-radius: 8px; line-height: 1.5; font-size: .78rem;
+      pointer-events: none;
+    }
+    .share-btn:not([hidden]):hover + .share-tip,
+    .share-btn:not([hidden]):focus-visible + .share-tip { visibility: visible; opacity: 1; }
+
+    /* "Shared with you" bar after opening a share link */
+    .share-banner {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: var(--loop-bg); border: 1px solid color-mix(in srgb, var(--col-a) 35%, transparent);
+      border-radius: 8px; padding: 8px 12px; margin-bottom: 12px;
+      font-size: .8rem; color: var(--text);
+    }
+    .share-banner[hidden] { display: none; }
+    .share-banner span { flex: 1; min-width: 180px; }
+    .share-banner button { font-size: .74rem; padding: 5px 12px; }
+    .share-add { background: var(--text); color: var(--on-text); }
+    .share-add:hover { background: var(--btn-hover); }
+    .share-dismiss { background: transparent; color: var(--muted); }
+    .share-dismiss:hover { color: var(--text); }
+
+    /* markers/loops from a share link that haven't been added yet */
+    .marker-item.shared .marker-time { border-style: dashed; }
+
     .view-tabs {
-      display: flex; margin-bottom: 10px;
+      display: flex;
       border: 1px solid var(--border); border-radius: 7px;
       overflow: hidden; align-self: flex-start; width: fit-content;
     }
@@ -969,6 +1006,7 @@
     }
     #account-out:hover #account-tip, #account-out:focus-within #account-tip { visibility: visible; opacity: 1; }
     #account-out { position: relative; }
+    .tip-note { display: block; margin-top: 6px; font-size: .7rem; color: color-mix(in srgb, var(--on-text) 60%, var(--text)); }
     #account-out, #account-in { display: inline-block; }
     #account-out[hidden], #account-in[hidden] { display: none; }
     #account-in { color: var(--muted); }
@@ -1054,7 +1092,7 @@
     <button id="themeToggle" type="button" onclick="this.blur(); toggleTheme()" onkeyup="if (event.key === ' ') event.preventDefault()" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
     <div id="account-out">
       <button class="account-link" id="account-open" aria-describedby="account-tip">sign up/log in</button>
-      <div id="account-tip" role="tooltip">Save your YouTube videos, markers and loops for easy access across different devices, or if you clear your cache. Uploaded audio files stay on this device only.</div>
+      <div id="account-tip" role="tooltip">Save your YouTube videos, markers and loops for easy access across different devices, or if you clear your cache.<span class="tip-note">Uploaded audio files stay on this device only.</span></div>
     </div>
     <div id="account-in" hidden>
       <span id="account-name"></span>
@@ -1066,10 +1104,23 @@
 <div class="content-row">
 <div class="main">
 
+<!-- Opened from a share link -->
+<div class="share-banner" id="shareBanner" hidden>
+  <span id="shareBannerText"></span>
+  <button class="share-add" onclick="acceptShare()">Add to mine</button>
+  <button class="share-dismiss" onclick="dismissShare()">Dismiss</button>
+</div>
+
 <!-- View toggle -->
-<div class="view-tabs">
-  <button id="tabVideo" class="view-tab active" onclick="setMode('video')">▶ YouTube</button>
-  <button id="tabWave"  class="view-tab"        onclick="setMode('waveform')">♪ Audio File</button>
+<div class="tab-row">
+  <div class="view-tabs">
+    <button id="tabVideo" class="view-tab active" onclick="setMode('video')">▶ YouTube</button>
+    <button id="tabWave"  class="view-tab"        onclick="setMode('waveform')">♪ Audio File</button>
+  </div>
+  <span class="share-wrap">
+    <button class="share-btn" id="shareBtn" onclick="copyShareLink()" hidden aria-describedby="share-tip">🔗 Share link</button>
+    <span class="share-tip" id="share-tip" role="tooltip">Share this video with<br>your markers and loops</span>
+  </span>
 </div>
 
 <!-- URL input (YouTube only) -->
@@ -1322,6 +1373,7 @@ function applyMode(mode) {
   document.getElementById('urlRow').style.display = mode === 'video' ? '' : 'none';
   document.getElementById('videoFocusHint').style.display = mode === 'video' ? '' : 'none';
   localStorage.setItem('shed_tab', mode);
+  updateShareBtn();
 }
 
 var loopA   = null;
@@ -2314,11 +2366,13 @@ function loadMarkers(videoId) {
   } catch(_) { markers = []; }
   renderMarkers();
   loadLoops(videoId);
+  if (sharedPreview) { if (videoId === sharedPreview.id) mergeShared(); else endShare(); }
+  updateShareBtn();
 }
 
 function saveMarkers() {
   if (!currentVideoId) return;
-  localStorage.setItem(markersKey(currentVideoId), JSON.stringify(markers));
+  localStorage.setItem(markersKey(currentVideoId), JSON.stringify(markers.filter(notShared)));
   if (window.scheduleSync) scheduleSync();
   renderPlaylist();
 }
@@ -2380,7 +2434,7 @@ function renderMarkers() {
   }
   markers.forEach(function(m, i) {
     var item = document.createElement('div');
-    item.className = 'marker-item';
+    item.className = 'marker-item' + (m._shared ? ' shared' : '');
     item.dataset.markerId = m.id;
 
     var timeBtn = document.createElement('button');
@@ -2455,7 +2509,7 @@ function loadLoops(videoId) {
 
 function saveLoopsStore() {
   if (!currentVideoId) return;
-  localStorage.setItem(loopsKey(currentVideoId), JSON.stringify(loops));
+  localStorage.setItem(loopsKey(currentVideoId), JSON.stringify(loops.filter(notShared)));
   if (window.scheduleSync) scheduleSync();
   renderPlaylist();
 }
@@ -2520,7 +2574,7 @@ function renderLoops() {
   }
   loops.forEach(function(l) {
     var item = document.createElement('div');
-    item.className = 'marker-item loop-item';
+    item.className = 'marker-item loop-item' + (l._shared ? ' shared' : '');
     item.dataset.loopId = l.id;
 
     var range = document.createElement('button');
@@ -2845,10 +2899,124 @@ closedSections().forEach(function(name) { if (document.getElementById('sec-' + n
 
 loadPlaylist();
 
+/* ── Share links ────────────────────────────────────
+   Everything travels in the link itself, e.g.
+   /theshed/?v=VIDEO_ID&m=45~wynton+kelly+solo,65~2nd+chorus&l=45-65~chorus1
+   Opening one shows those markers and loops right away (dashed), but they're only saved
+   into your own lists if you press "Add to mine". */
+var sharedPreview = null;
+
+function notShared(x) { return !x._shared; }
+function isYouTubeId(id) { return /^[A-Za-z0-9_-]{11}$/.test(id || ''); }
+function shareNum(t) { return String(Math.round(t * 100) / 100); }
+function shareEnc(label) { return encodeURIComponent(label).replace(/%20/g, '+'); }
+function shareDec(text) { try { return decodeURIComponent(text.replace(/\+/g, ' ')); } catch (e) { return ''; } }
+
+function updateShareBtn() {
+  var btn = document.getElementById('shareBtn');
+  if (btn) btn.hidden = !(playerMode === 'video' && isYouTubeId(currentVideoId));
+}
+
+function copyShareLink() {
+  if (!isYouTubeId(currentVideoId)) return;
+  var url = location.origin + '/theshed/?v=' + currentVideoId;
+  if (markers.length) url += '&m=' + markers.map(function(m) {
+    return shareNum(m.time) + (m.label ? '~' + shareEnc(m.label) : '');
+  }).join(',');
+  if (loops.length) url += '&l=' + loops.map(function(l) {
+    return shareNum(l.a) + '-' + shareNum(l.b) + (l.label ? '~' + shareEnc(l.label) : '');
+  }).join(',');
+  var what = [markers.length ? plural(markers.length, 'marker') : '', loops.length ? plural(loops.length, 'loop') : '']
+    .filter(Boolean).join(' and ');
+  var msg = 'Link copied' + (what ? ' with ' + what : '');
+  function fallback() { window.prompt('Copy this link:', url); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(function() { toast(msg); }, fallback);
+  } else fallback();
+}
+
+function readShareLink() {
+  var params = {};
+  location.search.slice(1).split('&').forEach(function(kv) {
+    var i = kv.indexOf('=');
+    if (i > 0) params[kv.slice(0, i)] = kv.slice(i + 1);
+  });
+  if (!isYouTubeId(params.v)) return null;
+  // Labels are encoded, so splitting on "," and the first "~" is safe.
+  function entries(text) {
+    return (text || '').split(',').filter(Boolean).slice(0, 300).map(function(e) {
+      var i = e.indexOf('~');
+      return { times: i < 0 ? e : e.slice(0, i), label: i < 0 ? '' : shareDec(e.slice(i + 1)).slice(0, 200) };
+    });
+  }
+  var ms = entries(params.m).map(function(e) { return { time: parseFloat(e.times), label: e.label }; })
+    .filter(function(m) { return isFinite(m.time) && m.time >= 0; });
+  var ls = entries(params.l).map(function(e) {
+    var ab = e.times.split('-');
+    return { a: parseFloat(ab[0]), b: parseFloat(ab[1]), label: e.label };
+  }).filter(function(l) { return isFinite(l.a) && isFinite(l.b) && l.a >= 0 && l.b > l.a; });
+  return { id: params.v, markers: ms, loops: ls };
+}
+
+// Adds the link's markers/loops that this person doesn't already have. Returns how many were added.
+function mergeShared() {
+  var sp = sharedPreview, nm = 0, nl = 0, id = Date.now();
+  sp.markers.forEach(function(m) {
+    if (markers.some(function(x) { return Math.abs(x.time - m.time) < 0.05; })) return;
+    markers.push({ id: id++, time: m.time, label: m.label, _shared: true }); nm++;
+  });
+  sp.loops.forEach(function(l) {
+    if (loops.some(function(x) { return Math.abs(x.a - l.a) < 0.05 && Math.abs(x.b - l.b) < 0.05; })) return;
+    loops.push({ id: id++, a: l.a, b: l.b, label: l.label, _shared: true }); nl++;
+  });
+  markers.sort(function(a, b) { return a.time - b.time; });
+  loops.sort(function(x, y) { return x.a - y.a || x.b - y.b; });
+  renderMarkers(); renderLoops();
+  return { markers: nm, loops: nl };
+}
+
+function endShare() {
+  sharedPreview = null;
+  document.getElementById('shareBanner').hidden = true;
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+}
+
+function acceptShare() {
+  markers.forEach(function(m) { delete m._shared; });
+  loops.forEach(function(l) { delete l._shared; });
+  saveMarkers(); saveLoopsStore();
+  renderMarkers(); renderLoops();
+  endShare();
+  toast('Added to your markers and loops');
+}
+
+function dismissShare() {
+  markers = markers.filter(notShared);
+  loops = loops.filter(notShared);
+  renderMarkers(); renderLoops();
+  endShare();
+}
+
 // Restore last active tab
 (function() {
   var saved = localStorage.getItem('shed_tab');
   if (saved === 'waveform') applyMode('waveform');
+})();
+
+// Opened from a share link: load that video and preview its markers and loops.
+(function() {
+  var share = readShareLink();
+  if (!share) return;
+  applyMode('video');
+  document.getElementById('urlInput').value = 'https://www.youtube.com/watch?v=' + share.id;
+  load();
+  sharedPreview = share;
+  var added = mergeShared();
+  if (!added.markers && !added.loops) { endShare(); return; }
+  var what = [added.markers ? plural(added.markers, 'marker') : '', added.loops ? plural(added.loops, 'loop') : '']
+    .filter(Boolean).join(' and ');
+  document.getElementById('shareBannerText').textContent = 'Shared with you: ' + what + ' for this video.';
+  document.getElementById('shareBanner').hidden = false;
 })();
 
 // Wheel zoom on waveform
@@ -3402,7 +3570,11 @@ function stopMetro() {
     localStorage.setItem(markersKey(id), JSON.stringify(d.markers));
     if (d.loops.length) localStorage.setItem(loopsKey(id), JSON.stringify(d.loops));
     else localStorage.removeItem(loopsKey(id));
-    if (id === currentVideoId) { markers = d.markers.slice(); renderMarkers(); loops = d.loops.slice(); renderLoops(); }
+    if (id === currentVideoId) {
+      markers = d.markers.slice(); loops = d.loops.slice();
+      if (sharedPreview && sharedPreview.id === id) mergeShared();
+      renderMarkers(); renderLoops();
+    }
   }
   function finishLocal() {
     // Entries without a date (older audio files) keep their place relative to each other at the end.
