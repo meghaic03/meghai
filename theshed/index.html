@@ -1445,13 +1445,20 @@ function onPlayerError(e) {
     100: 'Video not found or is private.',
     101: 'This video cannot be embedded. The owner has disabled embedding on third-party sites.',
     150: 'This video cannot be embedded. The owner has disabled embedding on third-party sites.',
-    153: 'This video cannot be embedded. The owner has disabled embedding on third-party sites.'
+    // 153 is the viewer's browser, not the video: YouTube got no referrer, so it fails for every video.
+    153: 'Your browser is hiding this site\u2019s address from YouTube, so YouTube won\u2019t play videos here.'
   };
-  var msg = msgs[e.data] || ('Player error ' + e.data + '.');
+  var hints = {
+    101: 'This restriction is set by the video owner and cannot be bypassed.',
+    150: 'This restriction is set by the video owner and cannot be bypassed.',
+    153: 'To test, open this page in an incognito or private window. If videos play there, a privacy or ad-blocking extension is the likely cause: turn it off for this site and reload. If they don\u2019t, try another browser.'
+  };
+  var msg = msgs[e.data] || 'The video could not be played.';
+  var hint = (hints[e.data] ? hints[e.data] + ' ' : '') + '(YouTube error ' + e.data + ')';
   document.getElementById('player-mount').innerHTML =
     '<div class="placeholder"><div style="font-size:.76rem;color:rgba(255,80,80,.8);' +
     'text-align:center;max-width:300px;line-height:1.7;padding:0 20px">' + msg +
-    '<br><span style="opacity:.5;font-size:.7rem">This restriction is set by the video owner and cannot be bypassed.</span></div></div>';
+    '<div style="margin-top:8px;font-size:.74rem;color:rgba(255,255,255,.7)">' + hint + '</div></div></div>';
   playerReady = false;
 }
 
@@ -2293,8 +2300,8 @@ document.addEventListener('keydown', function (e) {
     case 'ArrowUp':    e.preventDefault(); applySpeed(Math.round((currentSpeed + 0.05) * 100) / 100); break;
     case 'ArrowDown':  e.preventDefault(); applySpeed(Math.round((currentSpeed - 0.05) * 100) / 100); break;
     case 't': case 'T': tap(); flashMetroTap(); break;   // the metronome follows the current BPM
-    case 'm': case 'M': addMarker(); break;
-    case 'l': case 'L': saveLoop(); break;
+    case 'm': case 'M': if (!e.repeat) addMarker(true); break;   // holding M adds just one
+    case 'l': case 'L': if (!e.repeat) saveLoop(true); break;
     case 'a': case 'A': setLoopHere('a'); break;
     case 'b': case 'B': setLoopHere('b'); break;
   }
@@ -2390,7 +2397,8 @@ function saveMarkers() {
   renderPlaylist();
 }
 
-function addMarker() {
+// From the M shortcut the name isn't focused, so Space and the other shortcuts keep working.
+function addMarker(fromKey) {
   if (!playerReady && (!wsReady || !ws)) { toast('Load a video or audio file first'); return; }
   var t = playerReady ? player.getCurrentTime() : ws.getCurrentTime();
   var m = { id: Date.now(), time: t, label: '' };
@@ -2398,6 +2406,7 @@ function addMarker() {
   markers.sort(function(a, b) { return a.time - b.time; });
   saveMarkers();
   renderMarkers();
+  if (fromKey) return;
   var input = document.querySelector('[data-marker-id="' + m.id + '"] .marker-label');
   if (input) { setTimeout(function() { input.focus(); input.select(); }, 0); }
 }
@@ -2529,14 +2538,15 @@ function saveLoopsStore() {
 
 function sameLoop(l) { return Math.abs(l.a - loopA) < 0.05 && Math.abs(l.b - loopB) < 0.05; }
 
-function saveLoop() {
+// As with addMarker, the L shortcut leaves the name unfocused.
+function saveLoop(fromKey) {
   if (!playerReady && (!wsReady || !ws)) { toast('Load a video or audio file first'); return; }
   var d = playerReady ? (player.getDuration() || 0) : (ws.getDuration() || 0);
   if (loopA === null || loopB === null || (loopA < 0.05 && d && loopB > d - 0.05)) {
     toast('Drag the timeline to set a loop first'); return;
   }
   var existing = loops.find(sameLoop);
-  if (existing) { toast('Loop already saved'); focusLoopLabel(existing.id); return; }
+  if (existing) { toast('Loop already saved'); if (!fromKey) focusLoopLabel(existing.id); return; }
   var id = Date.now();
   while (loops.some(function(x) { return x.id === id; })) id++;
   var l = { id: id, a: loopA, b: loopB, label: '' };
@@ -2544,7 +2554,7 @@ function saveLoop() {
   loops.sort(function(x, y) { return x.a - y.a || x.b - y.b; });
   saveLoopsStore();
   renderLoops();
-  focusLoopLabel(l.id);
+  if (!fromKey) focusLoopLabel(l.id);
 }
 
 function focusLoopLabel(id) {
