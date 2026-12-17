@@ -1426,8 +1426,22 @@ function createPlayer(videoId) {
   });
 }
 
-function onReady() {
+// Only one thing is loaded at a time: the controls go to the video whenever one is ready,
+// so it has to be gone before an audio file takes over.
+var emptyPlayerHtml = document.getElementById('player-mount').innerHTML;
+function unloadVideo() {
+  playerReady = false;
+  pendingId = null;
+  if (player) try { player.destroy(); } catch (_) {}
+  player = null;
+  document.getElementById('player-mount').innerHTML = emptyPlayerHtml;
+  document.getElementById('playBtn').textContent = '▶';
+}
+
+function onReady(e) {
+  if (e.target !== player) return; // replaced or unloaded while it was still loading
   playerReady = true;
+  player.setPlaybackRate(currentSpeed);
   lastDuration = 0;
   if (ticker) clearInterval(ticker);
   ticker = setInterval(tick, 80);
@@ -1472,6 +1486,7 @@ function loadVideo() {
   var url = document.getElementById('urlInput').value.trim();
   var id  = extractId(url);
   if (!id) { toast('Could not parse YouTube URL'); return; }
+  showAudioDropzone(); // unloads any audio file
   loadMarkers(id);
   addToHistory(id, false, null);
   loopNeedsInit = true; lastDuration = 0;
@@ -1635,6 +1650,7 @@ function _showWaveErrorUI(msg) {
 function loadAudio(blobUrl, id, name) {
   currentVideoId   = id;
   applyMode('waveform');
+  unloadVideo();
   loadMarkers(id);
   addToHistory(id, true, name);
 
