@@ -381,12 +381,12 @@
     }
     #whats-new:hover { background: #ffd690; }
     /* mango glow on a new feature until it's first clicked (currently the Share link button) */
-    .vlink-btn.is-new { animation: mango-glow 1.8s ease-in-out infinite; }
+    .vlink-btn.is-new, #whats-new.is-new { animation: mango-glow 1.8s ease-in-out infinite; }
     @keyframes mango-glow {
       0%, 100% { box-shadow: 0 0 3px rgba(255,160,40,.35); }
       50%      { box-shadow: 0 0 8px rgba(255,160,40,.9), 0 0 18px rgba(255,180,60,.6); }
     }
-    @media (prefers-reduced-motion: reduce) { .vlink-btn.is-new { animation: none; box-shadow: 0 0 8px rgba(255,160,40,.8); } }
+    @media (prefers-reduced-motion: reduce) { .vlink-btn.is-new, #whats-new.is-new { animation: none; box-shadow: 0 0 8px rgba(255,160,40,.8); } }
     .coffee-link {
       display: block; width: fit-content;
       margin: 20px 0 24px;
@@ -1039,7 +1039,7 @@
     #whats-new-dialog p { font-family: 'Aladin', cursive; font-size: 1.4rem; line-height: 1.2; margin: 0 24px 14px 0; }
     #whats-new-dialog p span { display: block; font-family: 'Josefin Sans', sans-serif; font-size: .9rem; margin-top: 6px; }
     .whats-new-preview { position: relative; display: block; width: 240px; margin: 0 auto; border-radius: 10px; overflow: hidden; }
-    .whats-new-preview img { display: block; width: 100%; aspect-ratio: 518 / 837; object-fit: cover; max-height: calc(100vh / var(--z) - 260px); background: var(--border); }
+    .whats-new-preview img { display: block; width: 100%; height: auto; object-fit: cover; max-height: calc(100vh / var(--z) - 260px); background: var(--border); }
     .whats-new-preview::after {
       content: '▶'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
       width: 58px; height: 58px; border-radius: 50%; padding-left: 4px; box-sizing: border-box;
@@ -1048,6 +1048,8 @@
     }
     .whats-new-preview:hover::after { transform: translate(-50%, -50%) scale(1.08); }
     #whats-new-dialog .btn-dark { display: block; width: 100%; margin-top: 16px; padding: 10px 13px; border-radius: 6px; font-size: .85rem; font-weight: 500; text-align: center; text-decoration: none; box-sizing: border-box; }
+    .whats-new-switch { display: block; margin: 12px auto 0; background: none; border: none; padding: 2px 4px; font: inherit; font-size: .78rem; color: var(--muted); text-decoration: underline; cursor: pointer; }
+    .whats-new-switch:hover { color: var(--text); }
     .whats-new-ask { font-size: .75rem; color: var(--fine); text-align: center; margin-top: 10px; }
     #account-dialog::backdrop { background: rgba(30,26,22,.35); }
     .account-tabs { display: flex; gap: 18px; margin-bottom: 18px; border-bottom: 1px solid var(--border); }
@@ -1097,8 +1099,9 @@
   <div class="header-text">
     <h1>The Shed</h1>
     <p>Loop · Slow Down · Transcribe
-      <!-- To announce a new video: change this link, new-features.jpg, and the "As of" date in #whats-new-dialog. -->
-      <a id="whats-new" href="https://www.instagram.com/reel/Dgge-oGNhas/" target="_blank" rel="noopener">NEW FEATURES!</a></p>
+      <!-- To announce a new video: point this link at it and add a new first .whats-new-panel in #whats-new-dialog
+           (the pill glows again for everyone, since "seen" is keyed to this link). -->
+      <a id="whats-new" href="https://www.instagram.com/reel/DhEDg1CBBei/" target="_blank" rel="noopener">NEW FEATURES!</a></p>
   </div>
   <div id="account">
     <button id="themeToggle" type="button" onclick="this.blur(); toggleTheme()" onkeyup="if (event.key === ' ') event.preventDefault()" title="Toggle dark mode" aria-label="Toggle dark mode"></button>
@@ -2683,17 +2686,28 @@ function renderLoops() {
   markActiveLoop();
 }
 
-// "new features!" opens a preview that links to Instagram.
+// "new features!" opens a preview of the latest update video (older ones one click away).
+// The pill glows until it's clicked once for the current video (no hover content, so click ends it).
 window.addEventListener('DOMContentLoaded', function() {
   var a = document.getElementById('whats-new');
   var dlg = document.getElementById('whats-new-dialog');
+  var panels = dlg.querySelectorAll('.whats-new-panel');
+  function showPanel(i) {
+    panels.forEach(function(p, j) { p.hidden = j !== i; });
+  }
+  try { if (localStorage.getItem('shed_seen_whats_new') !== a.href) a.classList.add('is-new'); } catch (e) {}
   dlg.querySelectorAll('.whats-new-go').forEach(function(go) {
-    go.href = a.href;
     go.addEventListener('click', function() { dlg.close(); });
   });
+  dlg.querySelectorAll('.whats-new-switch').forEach(function(b) {
+    b.addEventListener('click', function() { showPanel(+b.dataset.to); });
+  });
   a.addEventListener('click', function(e) {
+    a.classList.remove('is-new');
+    try { localStorage.setItem('shed_seen_whats_new', a.href); } catch (e2) {}
     if (!dlg.showModal) return; // very old browser: just open Instagram
     e.preventDefault();
+    showPanel(0);
     dlg.showModal();
   });
   document.getElementById('whats-new-close').onclick = function() { dlg.close(); };
@@ -3435,11 +3449,23 @@ function stopMetro() {
 <!-- Accounts: optional login that syncs YouTube history and markers -->
 <dialog id="whats-new-dialog" aria-labelledby="whats-new-title">
   <button class="notice-close" type="button" id="whats-new-close" aria-label="Close">×</button>
-  <p id="whats-new-title">I've added some new features!<span>As of Dec 3rd. Take a look:</span></p>
-  <a class="whats-new-preview whats-new-go" target="_blank" rel="noopener" aria-label="Watch on Instagram">
-    <img src="new-features.jpg" alt="Video: The Shed new features" loading="lazy" />
-  </a>
-  <a class="btn-dark whats-new-go" target="_blank" rel="noopener">Watch on Instagram</a>
+  <!-- Newest update first; each panel links to the one after it. -->
+  <div class="whats-new-panel">
+    <p id="whats-new-title">I've added some new features!<span>As of Dec 17th. Take a look:</span></p>
+    <a class="whats-new-preview whats-new-go" href="https://www.instagram.com/reel/DhEDg1CBBei/" target="_blank" rel="noopener" aria-label="Watch on Instagram">
+      <img src="new-features-dec17.jpg" width="360" height="582" alt="Video: The Shed updated features, part 2" loading="lazy" />
+    </a>
+    <a class="btn-dark whats-new-go" href="https://www.instagram.com/reel/DhEDg1CBBei/" target="_blank" rel="noopener">Watch on Instagram</a>
+    <button type="button" class="whats-new-switch" data-to="1">See the previous update (Dec 3rd) &rarr;</button>
+  </div>
+  <div class="whats-new-panel" hidden>
+    <p>Previous update<span>As of Dec 3rd:</span></p>
+    <a class="whats-new-preview whats-new-go" href="https://www.instagram.com/reel/Dgge-oGNhas/" target="_blank" rel="noopener" aria-label="Watch on Instagram">
+      <img src="new-features-dec3.jpg" width="518" height="837" alt="Video: The Shed new features" loading="lazy" />
+    </a>
+    <a class="btn-dark whats-new-go" href="https://www.instagram.com/reel/Dgge-oGNhas/" target="_blank" rel="noopener">Watch on Instagram</a>
+    <button type="button" class="whats-new-switch" data-to="0">&larr; Back to the latest update (Dec 17th)</button>
+  </div>
   <div class="whats-new-ask"><span style="color:#e03e3e">&#9829;&#xFE0E;</span> Likes, comments, and shares (or copy-links) really help me out <span style="color:#e03e3e">&#9829;&#xFE0E;</span></div>
 </dialog>
 
