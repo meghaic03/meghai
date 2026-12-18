@@ -1130,7 +1130,7 @@
 <div class="tab-row">
   <div class="view-tabs">
     <button id="tabVideo" class="view-tab active" onclick="setMode('video')">▶ YouTube</button>
-    <button id="tabWave"  class="view-tab"        onclick="setMode('waveform')">♪ Audio File</button>
+    <button id="tabWave"  class="view-tab"        onclick="setMode('waveform')">♪ Audio/Video</button>
   </div>
   <span class="vlink-wrap">
     <button class="vlink-btn" id="vlinkBtn" onclick="copyShareLink()" hidden aria-describedby="vlink-tip">🔗 Share link</button>
@@ -1180,10 +1180,10 @@
            ondragleave="this.classList.remove('drag-over')"
            onclick="document.getElementById('audioFileInput').click()">
         <div class="dropzone-icon">♪</div>
-        <div class="dropzone-title">Drop an audio file here, or click to browse</div>
-        <div class="dropzone-hint">Supports MP3, M4A, WAV, and most audio formats.</div>
-        <div class="dropzone-hint dropzone-warn">Audio files stay on this device and don't save to your account.</div>
-        <input type="file" id="audioFileInput" accept="audio/*" style="display:none"
+        <div class="dropzone-title">Drop an audio or video file here, or click to browse</div>
+        <div class="dropzone-hint">Supports MP3, M4A, WAV, MP4, MOV, and most audio formats. Videos show as a waveform.</div>
+        <div class="dropzone-hint dropzone-warn">Uploaded files stay on this device and don't save to your account.</div>
+        <input type="file" id="audioFileInput" accept="audio/*,video/*,.mov,.m4v" style="display:none"
                onchange="handleAudioFileInput(this)" />
       </div>
       <div id="waveLoadingUI" class="wave-loading-wrap" style="display:none">
@@ -1519,6 +1519,7 @@ function saveAudioToDB(id, name, blob) {
       tx.objectStore(AUDIO_DB_STORE).put({ name: name, blob: blob }, id);
       tx.oncomplete = resolve;
       tx.onerror    = reject;
+      tx.onabort    = reject; // storage quota errors abort the transaction
     });
   });
 }
@@ -1575,12 +1576,27 @@ function toggleTheme() {
 document.addEventListener('DOMContentLoaded', updateThemeToggle);
 
 /* ── Audio file: drop / input handlers ─────────── */
+// Video files are accepted too: only their soundtrack is used, drawn as a waveform like any audio file.
+var MAX_MEDIA_BYTES = 500 * 1024 * 1024; // the whole file is read into memory to draw the waveform
+function isMediaFile(file) {
+  if (!file) return false;
+  if (/^(audio|video)\//.test(file.type)) return true;
+  return !file.type && /\.(mp3|m4a|aac|wav|aiff?|flac|ogg|opus|mp4|m4v|mov|webm|mkv)$/i.test(file.name); // some OSes leave type blank
+}
 function handleAudioFile(file) {
-  if (!file || !file.type.startsWith('audio/')) { toast('Please select an audio file'); return; }
+  if (!isMediaFile(file)) { toast('Please select an audio or video file'); return; }
+  if (file.size > MAX_MEDIA_BYTES) {
+    toast('That file is over 500 MB. Try a shorter clip, or export just the audio.');
+    return;
+  }
   var id  = 'audio_' + Date.now();
   var url = URL.createObjectURL(file);
   saveAudioToDB(id, file.name, file).then(function() {
     loadAudio(url, id, file.name);
+  }, function() {
+    // Out of browser storage (big videos fill it fast): still play it, it just won't reopen from History.
+    loadAudio(url, id, file.name);
+    toast("Not enough browser storage to keep this file in History, but it's loaded");
   });
 }
 
@@ -1612,7 +1628,7 @@ document.addEventListener('drop', function(e) {
   var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
   if (!f) return;
   e.preventDefault();
-  if (f.type.startsWith('audio/')) handleAudioFile(f);
+  if (isMediaFile(f)) handleAudioFile(f);
 });
 
 /* ── Audio file: overlay state helpers ──────────── */
@@ -1739,7 +1755,7 @@ function loadAudio(blobUrl, id, name) {
   });
 
   ws.on('error', function() {
-    _showWaveErrorUI('Could not decode audio. Try a different file or format.');
+    _showWaveErrorUI("Couldn't read the audio in this file. Try a different file or format (MP3, M4A, WAV, or MP4 work in every browser).");
   });
 }
 
