@@ -78,15 +78,6 @@
       font-size: .85rem; line-height: 1; margin-left: 6px; vertical-align: middle;
     }
     #themeToggle:hover { background: var(--surface); }
-    /* Yellow glow on the moon until the toggle has been used once. */
-    #themeToggle.glow {
-      color: #e0a800; border-color: #f5c84a;
-      animation: moon-glow 1.8s ease-in-out infinite;
-    }
-    @keyframes moon-glow {
-      0%, 100% { box-shadow: 0 0 4px 1px rgba(255,200,40,.45); }
-      50%      { box-shadow: 0 0 12px 4px rgba(255,200,40,.8); }
-    }
 
     html, body {
       background-color: var(--bg);
@@ -1556,7 +1547,6 @@ function updateThemeToggle() {
   if (btn) {
     btn.textContent = dark ? '\u2600\uFE0E' : '\u263E\uFE0E';
     btn.title = btn.ariaLabel = dark ? 'Switch to light mode' : 'Switch to dark mode';
-    btn.classList.toggle('glow', !localStorage.getItem('shed_theme'));
   }
 }
 function toggleTheme() {
